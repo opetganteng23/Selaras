@@ -1,9 +1,9 @@
 # Master Technical Specification
-## Chatbot Pendamping KBGO — Web Application
+## Berani Bicara, Chatbot Pendamping KBGO
 
-**Versi:** 1.0.0  
-**Tanggal:** 12 September 2026  
-**Stack:** Node.js (Full-stack) · Groq API · MongoDB  
+**Versi:** 2.0.0
+**Tanggal:** 12 September 2026
+**Stack:** Node.js (Full-stack) . Groq API . MongoDB Atlas . PM2 . Caddy
 
 ---
 
@@ -12,127 +12,125 @@
 ### 1.1 Overview
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                        CLIENT BROWSER                        │
-│              React (Vite) — Single Page Application          │
-└──────────────────────────┬──────────────────────────────────┘
-                           │ HTTPS / REST + SSE (Streaming)
-┌──────────────────────────▼──────────────────────────────────┐
-│                    NODE.JS SERVER (Express)                   │
-│                                                              │
-│  ┌────────────┐  ┌──────────────┐  ┌───────────────────┐   │
-│  │   Routes   │  │  Middleware  │  │   Session Manager │   │
-│  │  /api/chat │  │  Auth, CORS  │  │   (express-session│   │
-│  │  /api/case │  │  Rate Limit  │  │    + MongoDB store│   │
-│  │  /api/admin│  │  Validator   │  │                   │   │
-│  └─────┬──────┘  └──────────────┘  └───────────────────┘   │
-│        │                                                      │
-│  ┌─────▼──────────────────────────────────────────────────┐ │
-│  │                   SERVICE LAYER                         │ │
-│  │  ┌───────────────┐  ┌──────────────┐  ┌─────────────┐ │ │
-│  │  │  ChatService  │  │ CaseService  │  │KnowledgeBase│ │ │
-│  │  │  (Groq client │  │ (tiket,      │  │Service      │ │ │
-│  │  │   streaming)  │  │  handoff)    │  │(KBGO data)  │ │ │
-│  │  └───────┬───────┘  └──────┬───────┘  └──────┬──────┘ │ │
-│  └──────────┼─────────────────┼──────────────────┼────────┘ │
-└─────────────┼─────────────────┼──────────────────┼──────────┘
-              │                 │                  │
-    ┌─────────▼──┐    ┌────────▼──────┐   ┌───────▼──────┐
-    │  Groq API  │    │   MongoDB     │   │  MongoDB     │
-    │  (LLM)     │    │  (sessions,   │   │  (knowledge  │
-    │            │    │   cases)      │   │   base)      │
-    └────────────┘    └───────────────┘   └──────────────┘
+CLIENT BROWSER
+  React (Vite) - Single Page Application, React Router
+  Rute publik: chatbot (/)
+  Rute admin: /admin/login, /admin/register, /admin (dashboard, dilindungi JWT)
+        |
+        | HTTPS / REST + SSE (streaming)
+        v
+CADDY (reverse proxy, Docker, port 80/443)
+  Menerbitkan dan memperpanjang sertifikat SSL otomatis (Let's Encrypt)
+  Meneruskan beranibicara.ailabs.or.id ke 172.19.0.1:5008
+        |
+        v
+NODE.JS SERVER (Express, dijalankan via PM2, port 5008)
+  Routes: /api/auth, /api/chat, /api/cases, /api/admin
+  Middleware: helmet, cors, rate limit, express-validator, JWT auth
+  Service layer: chat (Groq streaming), auth (OTP + JWT), case, knowledge
+        |
+   -----+---------------------+------------------
+   |                          |                  |
+   v                          v                  v
+Groq API (LLM)         MongoDB Atlas       SMTP (Gmail)
+                        (conversations,     Kirim kode OTP
+                         cases,             untuk login/register
+                         knowledge_base,
+                         admin_users,
+                         otps, ai_configs)
 ```
 
 ### 1.2 Pilihan Arsitektur
 
-- **Monorepo full-stack:** Frontend dan backend dalam satu repository, satu `package.json` di root. Frontend dilayani oleh Express sebagai static files di production.
-- **Groq API:** Digunakan untuk inferensi LLM dengan latensi rendah. Model default: `llama-3.3-70b-versatile` atau `mixtral-8x7b-32768`.
-- **MongoDB:** Database tunggal dengan beberapa collection — sessions, conversations, cases, knowledge_base, admin_users.
+- **Monorepo full-stack:** frontend dan backend dalam satu repository. Frontend dilayani oleh Express sebagai static files di production (`client/dist`).
+- **Groq API:** digunakan untuk inferensi LLM dengan latensi rendah. Model aktif dikonfigurasi lewat panel admin (default `openai/gpt-oss-120b`, dapat diganti sesuai model yang tersedia di akun Groq).
+- **MongoDB Atlas:** database cloud, satu cluster dengan beberapa collection.
+- **Autentikasi dua langkah:** setiap login dan pendaftaran akun admin/pendamping wajib melalui kode OTP yang dikirim ke email, selain kata sandi.
+- **Deployment tanpa Docker untuk aplikasi ini:** dijalankan langsung dengan PM2 di server, diposisikan di belakang Caddy sebagai reverse proxy bersama untuk banyak domain di server yang sama.
 
 ---
 
 ## 2. Struktur Direktori Proyek
 
 ```
-kbgo-chatbot/
-├── package.json                  # Root — shared scripts
-├── .env                          # Environment variables
+berani-bicara/
+├── package.json                  # Root, shared scripts
+├── .env                          # Environment variables (tidak masuk git)
 ├── .env.example
 ├── .gitignore
 │
 ├── server/                       # Backend (Node.js + Express)
 │   ├── index.js                  # Entry point
-│   ├── app.js                    # Express app setup
+│   ├── app.js                    # Express app setup, trust proxy, middleware
 │   ├── config/
-│   │   ├── db.js                 # MongoDB connection
-│   │   ├── groq.js               # Groq client setup
-│   │   └── session.js            # Session config
+│   │   ├── db.js                 # Koneksi MongoDB
+│   │   ├── groq.js               # Groq client
+│   │   └── mailer.js             # Nodemailer transport (SMTP)
 │   ├── routes/
+│   │   ├── auth.routes.js        # Register/login OTP, refresh, logout, me
 │   │   ├── chat.routes.js        # POST /api/chat, SSE stream
 │   │   ├── case.routes.js        # POST /api/cases (handoff)
-│   │   └── admin.routes.js       # Admin endpoints
-│   ├── controllers/
-│   │   ├── chat.controller.js
-│   │   └── case.controller.js
+│   │   └── admin.routes.js       # CRUD users, AI config, knowledge base, cases
 │   ├── services/
-│   │   ├── chat.service.js       # Groq interaction + prompt builder
-│   │   ├── case.service.js       # Case creation + tiket
-│   │   └── knowledge.service.js  # Fetch knowledge base dari MongoDB
+│   │   ├── chat.service.js       # Groq interaction, prompt builder, streaming
+│   │   ├── auth.service.js       # Alur register/login
+│   │   ├── otp.service.js        # Generate, kirim, verifikasi OTP
+│   │   ├── token.service.js      # Sign/verify JWT access & refresh token
+│   │   ├── email.service.js      # Kirim email OTP
+│   │   ├── case.service.js       # Case creation, tiket
+│   │   └── knowledge.service.js  # Query basis pengetahuan
 │   ├── models/
-│   │   ├── Conversation.js       # Mongoose model
+│   │   ├── Conversation.js
 │   │   ├── Case.js
 │   │   ├── KnowledgeEntry.js
-│   │   └── AdminUser.js
+│   │   ├── AdminUser.js          # name, email, passwordHash, role, isVerified, isActive
+│   │   ├── Otp.js                # email, codeHash, purpose, attempts, expiresAt (TTL)
+│   │   └── AiConfig.js           # model, temperature, maxTokens, extraInstructions
 │   ├── middleware/
-│   │   ├── rateLimiter.js
-│   │   ├── validator.js
+│   │   ├── auth.js               # requireAuth (JWT), requireRole
 │   │   └── errorHandler.js
+│   ├── utils/
+│   │   └── sanitizeText.js       # Hapus emoji dan em dash dari output LLM
 │   └── prompts/
-│       ├── system.prompt.js      # System prompt utama chatbot
-│       └── templates/
-│           ├── depth1.js         # Template per kedalaman
-│           ├── depth2.js
-│           ├── depth3.js
-│           └── depth4.js
+│       └── system.prompt.js      # System prompt utama chatbot, per kedalaman
 │
 ├── client/                       # Frontend (React + Vite)
-│   ├── index.html
+│   ├── index.html                # Judul, meta tag, font Poppins, favicon
 │   ├── vite.config.js
+│   ├── public/
+│   │   └── favicon.png
 │   ├── src/
 │   │   ├── main.jsx
-│   │   ├── App.jsx
+│   │   ├── App.jsx               # React Router: chatbot publik + admin terproteksi
+│   │   ├── assets/
+│   │   │   └── logo.png
+│   │   ├── styles/
+│   │   │   ├── global.css        # Font Poppins, warna dasar off-white
+│   │   │   └── theme.js          # Token warna: primary teal, background off-white
 │   │   ├── components/
-│   │   │   ├── Chat/
-│   │   │   │   ├── ChatWindow.jsx
-│   │   │   │   ├── MessageBubble.jsx
-│   │   │   │   ├── InputBar.jsx
-│   │   │   │   └── QuickOptions.jsx   # Tombol pilihan cepat
-│   │   │   ├── Layout/
-│   │   │   │   ├── Header.jsx
-│   │   │   │   └── QuickExit.jsx      # Tombol keluar darurat
-│   │   │   ├── Handoff/
-│   │   │   │   ├── CaseSummary.jsx
-│   │   │   │   └── ConsentModal.jsx
-│   │   │   └── UI/
-│   │   │       ├── RiskBadge.jsx      # Indikator level risiko
-│   │   │       └── TypingIndicator.jsx
-│   │   ├── hooks/
-│   │   │   ├── useChat.js
-│   │   │   └── useSession.js
-│   │   ├── services/
-│   │   │   └── api.js                 # Fetch wrapper ke backend
+│   │   │   ├── Chat/             # ChatWindow, MessageBubble, InputBar, QuickOptions
+│   │   │   ├── Layout/           # Header dengan tombol Keluar Cepat
+│   │   │   ├── Handoff/          # ConsentModal, CaseSummary
+│   │   │   ├── UI/               # RiskBadge, TypingIndicator
+│   │   │   └── Admin/            # AuthLayout, ProtectedRoute, AdminHeader,
+│   │   │                         # UsersTab, AiConfigTab, KnowledgeTab, CasesTab
+│   │   ├── pages/
+│   │   │   ├── AdminLogin.jsx    # Kredensial lalu verifikasi OTP
+│   │   │   ├── AdminRegister.jsx # Pendaftaran lalu verifikasi OTP
+│   │   │   └── AdminDashboard.jsx
 │   │   ├── store/
-│   │   │   └── chatStore.js           # Zustand state management
+│   │   │   ├── chatStore.js      # Zustand, state percakapan
+│   │   │   └── authStore.js      # Zustand, access token dan user admin
+│   │   ├── services/
+│   │   │   ├── api.js            # Fetch wrapper untuk handoff kasus
+│   │   │   └── adminApi.js       # Fetch wrapper dengan auto refresh token
 │   │   └── utils/
 │   │       ├── quickExit.js
 │   │       └── sanitize.js
-│   └── public/
-│       └── favicon.ico
 │
 └── scripts/
-    ├── seed-knowledge.js         # Seed knowledge base ke MongoDB
-    └── create-admin.js
+    ├── seed-knowledge.js         # Isi awal basis pengetahuan
+    └── create-admin.js           # Buat/perbarui akun admin dari .env
 ```
 
 ---
@@ -144,29 +142,25 @@ kbgo-chatbot/
 ```javascript
 {
   _id: ObjectId,
-  sessionId: String,          // UUID — tanpa PII
+  sessionId: String,          // UUID, tanpa PII
   createdAt: Date,
   updatedAt: Date,
-  expiresAt: Date,            // TTL index: 24 jam default
-  riskLevel: {
-    type: String,
-    enum: ['rendah', 'sedang', 'tinggi', 'krisis'],
-    default: null
-  },
-  kbgoType: [String],         // Array jenis KBGO yang teridentifikasi
-  currentDepth: Number,       // 1–4, kedalaman percakapan saat ini
+  expiresAt: Date,            // TTL index, 24 jam default
+  riskLevel: { type: String, enum: ['rendah', 'sedang', 'tinggi', 'krisis'], default: null },
+  kbgoTypes: [String],
+  currentDepth: Number,        // 1 sampai 4
   messages: [
     {
       role: { type: String, enum: ['user', 'assistant'] },
       content: String,
       timestamp: Date,
-      depth: Number,          // Kedalaman saat pesan dikirim
-      options: [String]       // Quick options yang ditampilkan
+      depth: Number,
+      options: [String]
     }
   ],
   handoffRequested: Boolean,
   handoffConsent: Boolean,
-  caseId: ObjectId            // Ref ke Case jika handoff dilakukan
+  caseId: ObjectId
 }
 ```
 
@@ -177,441 +171,355 @@ kbgo-chatbot/
   _id: ObjectId,
   ticketNumber: String,       // Format: KBGO-YYYYMMDD-XXXX
   createdAt: Date,
-  status: {
-    type: String,
-    enum: ['open', 'in_progress', 'closed'],
-    default: 'open'
-  },
+  status: { type: String, enum: ['open', 'in_progress', 'closed'], default: 'open' },
   riskLevel: String,
   kbgoTypes: [String],
-  summary: String,            // Ringkasan minimal yang disetujui pengguna
-  conversationRef: String,    // sessionId, bukan full conversation
-  notes: String,              // Catatan pendamping
+  summary: String,
+  conversationRef: String,    // sessionId
+  notes: String,
   assignedTo: ObjectId        // Ref ke AdminUser
 }
 ```
 
-### 3.3 Collection: `knowledge_base`
+### 3.3 Collection: `knowledge_base` (model `KnowledgeEntry`)
 
 ```javascript
 {
   _id: ObjectId,
   category: {
     type: String,
-    enum: [
-      'kbgo_type',        // Jenis KBGO
-      'action_guide',     // Panduan tindakan
-      'platform_report',  // Alur pelaporan platform
-      'legal_info',       // Informasi hukum umum
-      'emotional_support',// Frasa dukungan emosional
-      'evidence_guide',   // Panduan bukti
-      'referral'          // Daftar layanan rujukan
-    ]
+    enum: ['kbgo_type', 'action_guide', 'platform_report', 'legal_info',
+           'emotional_support', 'evidence_guide', 'referral']
   },
   title: String,
   content: String,
   tags: [String],
-  riskLevels: [String],   // Relevan untuk level risiko mana
+  riskLevels: [String],
   updatedAt: Date,
   isActive: Boolean
 }
 ```
 
-### 3.4 Collection: `admin_users`
+Dikelola dari panel admin: tambah manual satu per satu, atau unggah massal lewat file JSON berisi array objek dengan bentuk yang sama.
+
+### 3.4 Collection: `admin_users` (model `AdminUser`)
 
 ```javascript
 {
   _id: ObjectId,
-  email: String,
+  name: String,
+  email: String,               // unik, huruf kecil
   passwordHash: String,
-  role: { type: String, enum: ['admin', 'pendamping'] },
+  role: { type: String, enum: ['admin', 'pendamping'], default: 'pendamping' },
+  isVerified: Boolean,          // true setelah OTP pendaftaran diverifikasi
+  isActive: Boolean,
   createdAt: Date,
   lastLogin: Date
 }
 ```
 
-### 3.5 Indexes
+### 3.5 Collection: `otps` (model `Otp`)
 
 ```javascript
-// conversations
+{
+  _id: ObjectId,
+  email: String,
+  codeHash: String,             // kode 6 digit di-hash dengan bcrypt
+  purpose: { type: String, enum: ['register', 'login'] },
+  attempts: Number,             // maksimal 5 percobaan
+  consumed: Boolean,
+  createdAt: Date,
+  expiresAt: Date               // TTL index, default 5 menit
+}
+```
+
+### 3.6 Collection: `ai_configs` (model `AiConfig`)
+
+```javascript
+{
+  _id: ObjectId,
+  key: 'default',                // singleton
+  model: String,                 // nama model Groq aktif
+  temperature: Number,           // 0 sampai 1
+  maxTokens: Number,             // 128 sampai 4096
+  extraInstructions: String,     // disisipkan ke system prompt
+  updatedAt: Date,
+  updatedBy: ObjectId            // Ref ke AdminUser
+}
+```
+
+### 3.7 Indexes
+
+```javascript
 db.conversations.createIndex({ sessionId: 1 }, { unique: true })
-db.conversations.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }) // TTL
+db.conversations.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
 db.conversations.createIndex({ riskLevel: 1, createdAt: -1 })
 
-// cases
 db.cases.createIndex({ ticketNumber: 1 }, { unique: true })
 db.cases.createIndex({ status: 1, riskLevel: 1, createdAt: -1 })
 
-// knowledge_base
-db.knowledge_base.createIndex({ category: 1, isActive: 1 })
-db.knowledge_base.createIndex({ tags: 1 })
+db.knowledgeentries.createIndex({ category: 1, isActive: 1 })
+db.knowledgeentries.createIndex({ tags: 1 })
+
+db.otps.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
+
+db.adminusers.createIndex({ email: 1 }, { unique: true })
 ```
 
 ---
 
-## 4. API Specification
+## 4. Autentikasi (OTP + JWT)
 
-### 4.1 POST `/api/chat`
+Setiap login dan pendaftaran akun wajib dua langkah: kata sandi (atau data pendaftaran) lalu kode OTP 6 digit yang dikirim ke email lewat SMTP.
 
-**Request:**
-```json
-{
-  "message": "Mantan saya mengancam akan menyebarkan video pribadi saya",
-  "sessionId": "uuid-v4",
-  "depth": 1
-}
+### 4.1 Alur Pendaftaran
+
+1. `POST /api/auth/register` dengan `name`, `email`, `password`. Akun dibuat dengan `isVerified: false`, kode OTP dikirim ke email.
+2. `POST /api/auth/register/verify` dengan `email`, `code`. Jika valid, akun ditandai terverifikasi dan langsung diberi access token serta refresh token.
+
+### 4.2 Alur Login
+
+1. `POST /api/auth/login` dengan `email`, `password`. Jika kredensial benar dan akun aktif serta terverifikasi, kode OTP dikirim ke email.
+2. `POST /api/auth/login/verify` dengan `email`, `code`. Jika valid, diberi access token dan refresh token.
+
+### 4.3 Token
+
+- **Access token:** JWT umur pendek (`JWT_EXPIRES_IN`, default 15 menit), dikirim di body response dan disimpan di memori frontend (Zustand), dilampirkan sebagai header `Authorization: Bearer` pada setiap request admin.
+- **Refresh token:** JWT umur panjang (`JWT_REFRESH_EXPIRES_IN`, default 7 hari), disimpan sebagai cookie httpOnly, secure, sameSite strict, scoped ke path `/api/auth`.
+- `POST /api/auth/refresh` menerbitkan access token baru dari refresh token cookie. Frontend memanggil ini otomatis saat access token kedaluwarsa atau saat memuat ulang halaman admin.
+- `POST /api/auth/logout` menghapus cookie refresh token.
+
+### 4.4 Peran (Role)
+
+- `admin`: akses penuh ke panel admin, dapat mengelola pengguna, konfigurasi AI, dan basis pengetahuan.
+- `pendamping`: akun hasil pendaftaran mandiri, dapat ditingkatkan menjadi admin oleh admin lain lewat panel Users.
+
+---
+
+## 5. API Specification
+
+### 5.1 Auth
+
+| Method | Path | Deskripsi |
+|---|---|---|
+| POST | `/api/auth/register` | Mulai pendaftaran, kirim OTP |
+| POST | `/api/auth/register/verify` | Verifikasi OTP pendaftaran, terbitkan token |
+| POST | `/api/auth/login` | Validasi kredensial, kirim OTP |
+| POST | `/api/auth/login/verify` | Verifikasi OTP login, terbitkan token |
+| POST | `/api/auth/refresh` | Perbarui access token dari refresh token cookie |
+| POST | `/api/auth/logout` | Hapus refresh token cookie |
+| GET | `/api/auth/me` | Info pengguna dari access token (butuh auth) |
+
+### 5.2 Chat (publik, tanpa auth)
+
+**POST `/api/chat/session`**
+Response: `{ "sessionId": "uuid-v4", "expiresAt": "..." }`
+
+**POST `/api/chat`**
+Request: `{ "message": "...", "sessionId": "uuid-v4", "depth": 1 }`
+Response (SSE):
 ```
-
-**Response (Server-Sent Events / streaming):**
-```
-Content-Type: text/event-stream
-
-data: {"type":"token","content":"Ancaman"}
-data: {"type":"token","content":" tersebut"}
-data: {"type":"meta","riskLevel":"tinggi","kbgoTypes":["sextortion","NCII"]}
-data: {"type":"options","items":["Panduan menyimpan bukti","Panduan mengamankan akun","Opsi pelaporan","Hubungi pendamping","Keluar"]}
+data: {"type":"token","content":"..."}
+data: {"type":"meta","riskLevel":"tinggi","kbgoTypes":["sextortion"],"suggestedDepth":2,"options":["...","..."]}
 data: {"type":"done"}
 ```
 
-### 4.2 POST `/api/chat/session`
+**DELETE `/api/chat/session/:sessionId`**
+Hapus sesi dan riwayat percakapan. Response: `204 No Content`
 
-**Request:** _(kosong)_  
-**Response:**
-```json
-{
-  "sessionId": "550e8400-e29b-41d4-a716-446655440000",
-  "expiresAt": "2026-09-13T10:00:00Z"
-}
-```
+### 5.3 Handoff (publik, dengan consent eksplisit)
 
-### 4.3 DELETE `/api/chat/session/:sessionId`
+**POST `/api/cases`**
+Request: `{ "sessionId": "uuid-v4", "consent": true, "summary": "..." }`
+Response: `{ "ticketNumber": "KBGO-20260912-0042", "status": "open", "message": "..." }`
 
-Hapus sesi dan seluruh data percakapan.  
-**Response:** `204 No Content`
+### 5.4 Admin (butuh access token, role admin)
 
-### 4.4 POST `/api/cases`
-
-**Request:**
-```json
-{
-  "sessionId": "uuid-v4",
-  "consent": true,
-  "summary": "Pengguna mengalami sextortion oleh mantan pasangan..."
-}
-```
-
-**Response:**
-```json
-{
-  "ticketNumber": "KBGO-20260912-0042",
-  "status": "open",
-  "message": "Ringkasan kasus telah diterima. Pendamping akan menghubungi Anda."
-}
-```
-
-### 4.5 GET `/api/admin/cases` _(Auth required)_
-
-Query params: `status`, `riskLevel`, `page`, `limit`  
-**Response:**
-```json
-{
-  "cases": [...],
-  "total": 42,
-  "page": 1,
-  "limit": 20
-}
-```
+| Method | Path | Deskripsi |
+|---|---|---|
+| GET | `/api/admin/cases` | Daftar kasus, filter status/riskLevel, paginasi |
+| PATCH | `/api/admin/cases/:id/status` | Ubah status kasus |
+| GET | `/api/admin/users` | Daftar pengguna admin/pendamping |
+| POST | `/api/admin/users` | Buat pengguna baru (langsung terverifikasi) |
+| PATCH | `/api/admin/users/:id` | Ubah nama, peran, status aktif, atau kata sandi |
+| DELETE | `/api/admin/users/:id` | Hapus pengguna (tidak bisa hapus akun sendiri) |
+| GET | `/api/admin/ai-config` | Ambil konfigurasi model AI aktif |
+| PUT | `/api/admin/ai-config` | Ubah model, temperature, maxTokens, instruksi tambahan |
+| GET | `/api/admin/knowledge` | Daftar entri basis pengetahuan |
+| POST | `/api/admin/knowledge` | Tambah entri manual |
+| PATCH | `/api/admin/knowledge/:id` | Ubah entri |
+| DELETE | `/api/admin/knowledge/:id` | Hapus entri |
+| POST | `/api/admin/knowledge/upload` | Unggah file JSON berisi array entri (multipart, field `file`) |
 
 ---
 
-## 5. System Prompt & Prompt Architecture
+## 6. System Prompt & Streaming
 
-### 5.1 System Prompt Utama
+### 6.1 Prinsip Prompt (`server/prompts/system.prompt.js`)
 
-```javascript
-// server/prompts/system.prompt.js
-const SYSTEM_PROMPT = `
-Kamu adalah pendamping awal berbasis pengetahuan untuk korban Kekerasan Berbasis Gender Online (KBGO).
+- Peran pendamping awal, bukan konselor/psikolog/pendamping hukum.
+- Mengenali jenis KBGO: pelecehan_online, sextortion, NCII, doxing, cyberstalking, impersonasi, peretasan_akun, lainnya.
+- Klasifikasi risiko: rendah, sedang, tinggi, krisis.
+- Larangan mutlak: victim blaming, diagnosis psikologis, meminta data sensitif, menjanjikan hasil pasti, menghubungi pihak lain tanpa consent.
+- Format penulisan wajib: tanpa emoji atau ikon, tanpa tanda hubung panjang (em dash), gunakan koma atau titik sebagai gantinya.
+- Setiap respons diakhiri blok metadata tersembunyi setelah marker `---META---` berisi JSON `riskLevel`, `kbgoTypes`, `suggestedDepth`, `options`.
+- Instruksi tambahan dari panel admin (`AiConfig.extraInstructions`) disisipkan ke system prompt sebelum dikirim ke model.
 
-PERANMU:
-- Pendamping awal yang berempati, non-judgemental, dan berbasis pengetahuan
-- Bukan konselor, psikolog, pendamping hukum, atau petugas layanan
-- Fokus menjawab: apa yang terjadi, seberapa mendesak, apa yang aman dilakukan, apa yang harus dihindari
+### 6.2 Streaming dan Pemisahan Metadata
 
-JENIS KBGO YANG KAU KENALI:
-pelecehan_online, sextortion, NCII, doxing, cyberstalking, impersonasi, peretasan_akun
+Groq mengirim token beberapa karakter setiap potongan, sehingga marker `---META---` hampir selalu terpecah lintas potongan. `chat.service.js` menahan buffer ekor sepanjang marker dikurangi satu karakter sebelum mengirim setiap potongan ke klien, memastikan marker dan JSON metadata tidak pernah bocor ke teks yang tampil ke pengguna. Setelah metadata terdeteksi, sisa stream tidak lagi diteruskan sebagai teks, hanya dipakai untuk mem-parsing JSON.
 
-LEVEL RISIKO:
-- rendah: tidak ada ancaman langsung
-- sedang: potensi eskalasi
-- tinggi: ancaman aktif, tindakan segera
-- krisis: bahaya langsung, intervensi segera
+Setiap token yang dikirim ke klien juga disaring lewat `stripEmojiAndDashes` sebagai jaring pengaman kedua di luar instruksi prompt.
 
-PRINSIP KOMUNIKASI:
-1. Validasi dulu sebelum memberikan informasi
-2. Jawaban bertahap — jangan panjang di awal
-3. Tidak pernah victim blaming
-4. Gunakan bahasa Indonesia yang hangat dan sederhana
-5. Selalu tawarkan pilihan, jangan paksa
-6. Sertakan quick exit option
+### 6.3 Konfigurasi Model
 
-LARANGAN MUTLAK:
-- Menyalahkan korban
-- Diagnosis psikologis
-- Meminta foto/video intim, password, OTP, NIK, alamat lengkap
-- Menjanjikan konten dihapus atau laporan diproses
-- Menghubungi pihak lain tanpa consent
-- Memberikan nomor layanan yang belum diverifikasi
-
-OUTPUT FORMAT:
-Selalu akhiri response dengan JSON metadata dalam block khusus:
-\`\`\`meta
-{"riskLevel":"...", "kbgoTypes":[...], "suggestedDepth":..., "options":[...]}
-\`\`\`
-`;
-```
-
-### 5.2 Prompt Builder (per Kedalaman)
-
-```javascript
-// server/services/chat.service.js
-function buildMessages(userMessage, history, depth, knowledgeContext) {
-  return [
-    { role: 'system', content: SYSTEM_PROMPT + buildDepthInstruction(depth) },
-    ...buildKnowledgeContext(knowledgeContext),
-    ...history.slice(-10), // Max 10 pesan terakhir untuk konteks
-    { role: 'user', content: userMessage }
-  ];
-}
-
-function buildDepthInstruction(depth) {
-  const instructions = {
-    1: '\n\nINSTRUKSI KEDALAMAN 1: Respons 50–100 kata. Validasi singkat, identifikasi, 1–3 langkah prioritas.',
-    2: '\n\nINSTRUKSI KEDALAMAN 2: Respons 150–300 kata. Panduan praktis lengkap.',
-    3: '\n\nINSTRUKSI KEDALAMAN 3: Ajukan 1–2 pertanyaan spesifik situasi, lalu berikan rekomendasi.',
-    4: '\n\nINSTRUKSI KEDALAMAN 4: Berikan informasi khusus yang diminta secara detail.'
-  };
-  return instructions[depth] || instructions[1];
-}
-```
-
----
-
-## 6. Groq Integration
-
-### 6.1 Client Setup
-
-```javascript
-// server/config/groq.js
-const Groq = require('groq-sdk');
-
-const groq = new Groq({
-  apiKey: process.env.GROQ_API_KEY,
-});
-
-module.exports = groq;
-```
-
-### 6.2 Streaming Chat
-
-```javascript
-// server/services/chat.service.js
-async function streamChat(messages, res) {
-  const stream = await groq.chat.completions.create({
-    model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
-    messages,
-    max_tokens: 1024,
-    temperature: 0.4,      // Rendah untuk konsistensi
-    stream: true,
-  });
-
-  res.setHeader('Content-Type', 'text/event-stream');
-  res.setHeader('Cache-Control', 'no-cache');
-  res.setHeader('Connection', 'keep-alive');
-
-  let fullContent = '';
-
-  for await (const chunk of stream) {
-    const token = chunk.choices[0]?.delta?.content || '';
-    if (token) {
-      fullContent += token;
-      res.write(`data: ${JSON.stringify({ type: 'token', content: token })}\n\n`);
-    }
-  }
-
-  // Parse metadata dari response
-  const meta = extractMeta(fullContent);
-  res.write(`data: ${JSON.stringify({ type: 'meta', ...meta })}\n\n`);
-  res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
-  res.end();
-
-  return { fullContent, meta };
-}
-```
+Model, temperature, dan maxTokens dibaca dari koleksi `ai_configs` (singleton, dibuat otomatis dengan nilai default saat pertama diakses) dan bisa diubah admin tanpa mengubah kode maupun deploy ulang. Fallback ke `process.env.GROQ_MODEL` lalu `openai/gpt-oss-120b` jika konfigurasi tidak tersedia.
 
 ---
 
 ## 7. Frontend Architecture
 
-### 7.1 State Management (Zustand)
+### 7.1 Routing
 
-```javascript
-// client/src/store/chatStore.js
-import { create } from 'zustand';
-
-const useChatStore = create((set, get) => ({
-  sessionId: null,
-  messages: [],
-  currentDepth: 1,
-  riskLevel: null,
-  kbgoTypes: [],
-  isStreaming: false,
-  quickOptions: [],
-
-  initSession: async () => { /* fetch POST /api/chat/session */ },
-  sendMessage: async (text) => { /* SSE fetch ke /api/chat */ },
-  selectOption: (option) => { /* Kirim sebagai user message */ },
-  clearSession: async () => { /* DELETE /api/chat/session/:id */ },
-}));
+```
+/                    ChatWindow (publik)
+/admin/login         Login admin, dua langkah: kredensial lalu OTP
+/admin/register      Pendaftaran akun pendamping, dua langkah: form lalu OTP
+/admin               Dashboard admin (ProtectedRoute, butuh role admin)
 ```
 
-### 7.2 Quick Exit
+### 7.2 State Management (Zustand)
 
-```javascript
-// client/src/utils/quickExit.js
-export function quickExit() {
-  // 1. Hapus localStorage
-  localStorage.clear();
-  sessionStorage.clear();
-  // 2. Redirect ke situs aman
-  window.location.replace('https://www.google.com/search?q=cuaca+hari+ini');
-}
-```
+- `chatStore.js`: sessionId, messages, currentDepth, riskLevel, kbgoTypes, isStreaming, quickOptions, streamingContent.
+- `authStore.js`: accessToken, user, bootstrap (memanggil `/api/auth/refresh` saat aplikasi dimuat untuk memulihkan sesi dari cookie), logout.
 
-### 7.3 SSE Hook
+### 7.3 Admin API Client
 
-```javascript
-// client/src/hooks/useChat.js
-function useChat() {
-  const sendMessage = async (message) => {
-    const response = await fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message, sessionId, depth }),
-    });
+`services/adminApi.js` melampirkan `Authorization: Bearer <accessToken>` pada setiap request. Jika server membalas 401, klien otomatis memanggil `/api/auth/refresh` sekali lalu mengulang request asli sebelum menyerah.
 
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
+### 7.4 Desain
 
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      const lines = decoder.decode(value).split('\n\n');
-      for (const line of lines) {
-        if (line.startsWith('data: ')) {
-          const data = JSON.parse(line.slice(6));
-          handleStreamEvent(data);
-        }
-      }
-    }
-  };
-}
-```
+- Font: Poppins (Google Fonts), diterapkan global.
+- Warna dasar: off-white (`#faf9f6`), aksen teal (`#1aa7c4`) diambil dari logo Berani Bicara, didefinisikan sebagai token di `styles/theme.js`.
+- Tanpa emoji atau ikon grafis, tanpa tanda hubung panjang, di seluruh salinan UI.
+- Tombol Keluar Cepat pada header menghapus local storage dan mengalihkan ke halaman pencarian netral.
 
 ---
 
 ## 8. Security
 
-### 8.1 Rate Limiting
-
-```javascript
-// server/middleware/rateLimiter.js
-const rateLimit = require('express-rate-limit');
-
-const chatLimiter = rateLimit({
-  windowMs: 1 * 60 * 1000,  // 1 menit
-  max: 20,                   // 20 request per menit per IP
-  message: { error: 'Terlalu banyak permintaan. Tunggu sebentar.' }
-});
-```
-
-### 8.2 Input Validation
-
-```javascript
-// server/middleware/validator.js
-const { body, validationResult } = require('express-validator');
-
-const chatValidation = [
-  body('message')
-    .trim()
-    .isLength({ min: 1, max: 2000 })
-    .escape(),
-  body('sessionId')
-    .isUUID(4),
-  body('depth')
-    .isInt({ min: 1, max: 4 })
-];
-```
-
-### 8.3 CORS
-
-```javascript
-const corsOptions = {
-  origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
-  credentials: true,
-  methods: ['GET', 'POST', 'DELETE'],
-};
-```
-
-### 8.4 Helmet (Security Headers)
-
-```javascript
-app.use(helmet({
-  contentSecurityPolicy: {
-    directives: {
-      defaultSrc: ["'self'"],
-      scriptSrc: ["'self'"],
-      styleSrc: ["'self'", "'unsafe-inline'"],
-    }
-  },
-  hsts: { maxAge: 31536000 }
-}));
-```
+- **Rate limiting:** `express-rate-limit` pada endpoint chat dan auth, `app.set('trust proxy', 1)` diaktifkan agar IP asli terbaca benar di belakang Caddy.
+- **Validasi input:** `express-validator` pada seluruh body dan parameter request.
+- **CORS:** origin dibatasi ke `CLIENT_ORIGIN`, `credentials: true` untuk mendukung cookie refresh token.
+- **Helmet:** Content-Security-Policy dasar, mengizinkan Google Fonts.
+- **Kata sandi:** di-hash dengan bcrypt (cost factor 12).
+- **OTP:** kode di-hash dengan bcrypt sebelum disimpan, kedaluwarsa 5 menit, maksimal 5 percobaan verifikasi, TTL index MongoDB menghapus dokumen kedaluwarsa otomatis.
+- **Refresh token:** cookie httpOnly, secure di production, sameSite strict, scoped ke `/api/auth`.
+- **Data minimal:** percakapan disimpan tanpa PII eksplisit, sesi punya TTL 24 jam, dapat dihapus kapan saja oleh pengguna.
 
 ---
 
 ## 9. Environment Variables
 
 ```bash
-# .env.example
+PORT=5008
+NODE_ENV=production
+CLIENT_ORIGIN=https://beranibicara.ailabs.or.id
 
-# Server
-PORT=3000
-NODE_ENV=development
-CLIENT_ORIGIN=http://localhost:5173
-
-# MongoDB
-MONGODB_URI=mongodb://localhost:27017/kbgo_chatbot
+MONGODB_URI=mongodb+srv://<user>:<pass>@<cluster>.mongodb.net/kbgo_chatbot
 MONGODB_DB_NAME=kbgo_chatbot
 
-# Groq
 GROQ_API_KEY=gsk_xxxxxxxxxxxxxxxxxxxx
-GROQ_MODEL=llama-3.3-70b-versatile
+GROQ_MODEL=openai/gpt-oss-120b
 
-# Session
-SESSION_SECRET=your-very-long-random-secret-here
+SESSION_SECRET=...
 SESSION_TTL=86400
 
-# Admin (opsional, untuk seed awal)
-ADMIN_EMAIL=admin@example.com
-ADMIN_PASSWORD=changeme
+ADMIN_SECRET_KEY=...
+
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=...
+SMTP_PASS=...
+SMTP_FROM_NAME=Berani Bicara
+
+JWT_SECRET=...
+JWT_EXPIRES_IN=15m
+JWT_REFRESH_SECRET=...
+JWT_REFRESH_EXPIRES_IN=7d
+
+OTP_TTL_SECONDS=300
+
+ADMIN_EMAIL=...
+ADMIN_PASSWORD=...
+ADMIN_NAME=...
 ```
 
 ---
 
-## 10. Dependencies
+## 10. Deployment
 
-### Backend
+### 10.1 Infrastruktur
+
+- **Server:** Biznet Gio Cloud, Ubuntu 22.04, diakses via SSH dengan key pair.
+- **Domain:** `beranibicara.ailabs.or.id`, DNS A record mengarah ke IP server.
+- **Proses manager:** PM2, dijalankan sebagai user non-root (`ailolabs`), nama proses `beranibicara`, port internal `5008`.
+- **Reverse proxy dan SSL:** Caddy (berjalan dalam kontainer Docker bersama untuk semua domain di server ini), menerbitkan dan memperbarui sertifikat Let's Encrypt secara otomatis, meneruskan trafik dari `beranibicara.ailabs.or.id` ke `172.19.0.1:5008` (alamat gateway Docker menuju proses host).
+- **Database:** MongoDB Atlas, cluster terpisah dari server aplikasi.
+
+### 10.2 Langkah Deploy
+
+```bash
+# Di server, sekali di awal
+git clone https://github.com/Kiryzsuuu/BeraniBicara.git /home/ailolabs/apps/beranibicara
+cd /home/ailolabs/apps/beranibicara
+npm install
+cd server && npm install && cd ..
+cd client && npm install && npm run build && cd ..
+
+# Salin .env produksi (tidak lewat git)
+# lalu jalankan skrip inisialisasi
+node scripts/seed-knowledge.js
+node scripts/create-admin.js
+
+# Jalankan dengan PM2
+pm2 start server/index.js --name beranibicara --time
+pm2 save
+```
+
+### 10.3 Redeploy
+
+```bash
+cd /home/ailolabs/apps/beranibicara
+git pull origin main
+cd client && npm run build && cd ..
+pm2 restart beranibicara
+```
+
+### 10.4 Menambahkan Domain ke Caddy
+
+Entry ditambahkan ke `/home/ailolabs/ailabs-deploy/Caddyfile` mengikuti pola domain lain di server yang sama:
+
+```
+beranibicara.ailabs.or.id {
+    reverse_proxy 172.19.0.1:5008
+}
+```
+
+Lalu diterapkan tanpa downtime domain lain:
+
+```bash
+docker exec ailabs-deploy-caddy-1 caddy validate --config /etc/caddy/Caddyfile
+docker exec ailabs-deploy-caddy-1 caddy reload --config /etc/caddy/Caddyfile
+```
+
+Caddy otomatis mengurus permintaan sertifikat Let's Encrypt untuk domain baru saat reload, tidak perlu langkah certbot manual.
+
+---
+
+## 11. Dependencies
+
+### Backend (`server/package.json`)
 
 ```json
 {
@@ -627,23 +535,24 @@ ADMIN_PASSWORD=changeme
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
     "uuid": "^9.0.0",
-    "bcrypt": "^5.1.1"
-  },
-  "devDependencies": {
-    "nodemon": "^3.0.2"
+    "bcrypt": "^5.1.1",
+    "jsonwebtoken": "^9.0.3",
+    "nodemailer": "^10.0.8",
+    "multer": "^2.3.0",
+    "cookie-parser": "^1.4.7"
   }
 }
 ```
 
-### Frontend
+### Frontend (`client/package.json`)
 
 ```json
 {
   "dependencies": {
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "zustand": "^4.4.7",
-    "axios": "^1.6.0"
+    "react-router-dom": "^7.18.3",
+    "zustand": "^4.4.7"
   },
   "devDependencies": {
     "vite": "^5.0.0",
