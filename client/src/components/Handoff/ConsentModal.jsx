@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { theme } from '../../styles/theme';
 
 export default function ConsentModal({ onConfirm, onCancel, loading }) {
   const [summary, setSummary] = useState('');
@@ -71,7 +72,7 @@ export default function ConsentModal({ onConfirm, onCancel, loading }) {
             onClick={() => onConfirm(summary)}
             disabled={loading || summary.trim().length < 10}
             style={{
-              background: '#6d28d9',
+              background: theme.primary,
               color: '#ffffff',
               border: 'none',
               borderRadius: 8,

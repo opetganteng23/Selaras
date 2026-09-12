@@ -9,6 +9,7 @@ import TypingIndicator from '../UI/TypingIndicator';
 import ConsentModal from '../Handoff/ConsentModal';
 import CaseSummary from '../Handoff/CaseSummary';
 import { submitCase } from '../../services/api';
+import { theme } from '../../styles/theme';
 
 const HANDOFF_TRIGGER = 'Hubungi pendamping';
 
@@ -61,7 +62,7 @@ export default function ChatWindow() {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', maxWidth: 680, margin: '0 auto' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', maxWidth: 680, margin: '0 auto', background: theme.background }}>
       <Header />
 
       <div style={{ padding: '10px 16px', display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -70,7 +71,7 @@ export default function ChatWindow() {
 
       <div style={{ flex: 1, overflowY: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         {messages.length === 0 && (
-          <div style={{ background: '#f3f4f6', borderRadius: 12, padding: 16, fontSize: 14, color: '#374151', lineHeight: 1.6 }}>
+          <div style={{ background: theme.surface, borderRadius: 12, padding: 16, fontSize: 14, color: theme.textMuted, lineHeight: 1.6 }}>
             <strong>Halo, saya di sini untuk membantu.</strong>
             <br />
             Ceritakan apa yang sedang terjadi. Semua yang kamu ceritakan bersifat rahasia. Kamu tidak sendirian.

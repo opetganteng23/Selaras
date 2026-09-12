@@ -1,22 +1,26 @@
 import { quickExit } from '../../utils/quickExit';
+import { theme } from '../../styles/theme';
+import logo from '../../assets/logo.png';
 
 export default function Header() {
   return (
     <div
       style={{
-        padding: '14px 20px',
-        background: '#6d28d9',
+        padding: '12px 20px',
+        background: theme.primary,
         color: '#ffffff',
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
       }}
     >
-      <strong style={{ fontWeight: 600, fontSize: 15 }}>Pendamping KBGO</strong>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <img src={logo} alt="Berani Bicara" style={{ height: 28, width: 'auto' }} />
+      </div>
       <button
         onClick={quickExit}
         style={{
-          background: '#dc2626',
+          background: theme.danger,
           color: '#ffffff',
           border: 'none',
           borderRadius: 8,

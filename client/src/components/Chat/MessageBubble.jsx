@@ -1,3 +1,5 @@
+import { theme } from '../../styles/theme';
+
 export default function MessageBubble({ message }) {
   const isUser = message.role === 'user';
   return (
@@ -5,8 +7,8 @@ export default function MessageBubble({ message }) {
       <div
         style={{
           maxWidth: '80%',
-          background: isUser ? '#6d28d9' : '#f3f4f6',
-          color: isUser ? '#ffffff' : '#111827',
+          background: isUser ? theme.primary : theme.surface,
+          color: isUser ? '#ffffff' : theme.text,
           borderRadius: 14,
           padding: '10px 14px',
           fontSize: 14,

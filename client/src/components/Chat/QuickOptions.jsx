@@ -1,3 +1,5 @@
+import { theme } from '../../styles/theme';
+
 export default function QuickOptions({ options, onSelect }) {
   return (
     <div style={{ padding: '8px 16px', display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -6,9 +8,9 @@ export default function QuickOptions({ options, onSelect }) {
           key={i}
           onClick={() => onSelect(opt)}
           style={{
-            background: '#ede9fe',
-            color: '#5b21b6',
-            border: '1px solid #c4b5fd',
+            background: theme.primaryLight,
+            color: theme.primaryDark,
+            border: `1px solid ${theme.primaryBorder}`,
             borderRadius: 20,
             padding: '7px 14px',
             fontSize: 13,

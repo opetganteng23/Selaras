@@ -1,3 +1,5 @@
+import { theme } from '../../styles/theme';
+
 export default function CaseSummary({ ticketNumber, message, onClose }) {
   return (
     <div
@@ -28,7 +30,7 @@ export default function CaseSummary({ ticketNumber, message, onClose }) {
         <p style={{ fontSize: 13, color: '#4b5563', margin: '0 0 12px' }}>{message}</p>
         <div
           style={{
-            background: '#f3f4f6',
+            background: theme.surface,
             borderRadius: 10,
             padding: '10px 14px',
             fontSize: 14,
@@ -41,7 +43,7 @@ export default function CaseSummary({ ticketNumber, message, onClose }) {
         <button
           onClick={onClose}
           style={{
-            background: '#6d28d9',
+            background: theme.primary,
             color: '#ffffff',
             border: 'none',
             borderRadius: 8,

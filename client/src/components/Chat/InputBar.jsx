@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { theme } from '../../styles/theme';
 
 export default function InputBar({ onSend, disabled }) {
   const [value, setValue] = useState('');
@@ -31,7 +32,7 @@ export default function InputBar({ onSend, disabled }) {
         type="submit"
         disabled={disabled || !value.trim()}
         style={{
-          background: '#6d28d9',
+          background: theme.primary,
           color: '#ffffff',
           border: 'none',
           borderRadius: 24,
