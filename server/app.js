@@ -14,6 +14,10 @@ const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
 
+// Berjalan di belakang Caddy sebagai reverse proxy, wajib agar
+// express-rate-limit dan cookie secure membaca IP/protokol asli dengan benar.
+app.set('trust proxy', 1);
+
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
