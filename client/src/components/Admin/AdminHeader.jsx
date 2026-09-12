@@ -21,13 +21,15 @@ export default function AdminHeader() {
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: 12,
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <img src={logo} alt="Berani Bicara" style={{ height: 26, width: 'auto' }} />
         <span style={{ fontSize: 13, opacity: 0.9 }}>Panel Admin</span>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
         <span style={{ fontSize: 13 }}>{user?.name}</span>
         <button
           onClick={handleLogout}

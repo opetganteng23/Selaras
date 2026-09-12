@@ -7,10 +7,21 @@ const Case = require('../models/Case');
 const AdminUser = require('../models/AdminUser');
 const AiConfig = require('../models/AiConfig');
 const KnowledgeEntry = require('../models/KnowledgeEntry');
+const SiteConfig = require('../models/SiteConfig');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { sanitizeUser } = require('../services/auth.service');
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024 } });
+const uploadImage = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 2 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (!file.mimetype.startsWith('image/')) {
+      return cb(new Error('File harus berupa gambar'));
+    }
+    cb(null, true);
+  },
+});
 
 router.use(requireAuth, requireRole('admin'));
 
@@ -255,6 +266,45 @@ router.post('/knowledge/upload', upload.single('file'), async (req, res, next) =
     res.status(201).json({ inserted: inserted.length });
   } catch (err) {
     res.status(400).json({ error: 'Gagal memproses file, pastikan format JSON valid' });
+  }
+});
+
+// Site content (hero image)
+
+router.get('/site', async (req, res) => {
+  const config = await SiteConfig.getConfig();
+  res.json({ heroImage: config.heroImage || '' });
+});
+
+router.post('/site/hero-image', uploadImage.single('image'), async (req, res, next) => {
+  if (!req.file) return res.status(400).json({ error: 'Gambar tidak ditemukan' });
+
+  try {
+    const base64 = req.file.buffer.toString('base64');
+    const dataUri = `data:${req.file.mimetype};base64,${base64}`;
+
+    const config = await SiteConfig.getConfig();
+    config.heroImage = dataUri;
+    config.updatedAt = new Date();
+    config.updatedBy = req.user._id;
+    await config.save();
+
+    res.json({ heroImage: dataUri });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/site/hero-image', async (req, res, next) => {
+  try {
+    const config = await SiteConfig.getConfig();
+    config.heroImage = '';
+    config.updatedAt = new Date();
+    config.updatedBy = req.user._id;
+    await config.save();
+    res.status(204).end();
+  } catch (err) {
+    next(err);
   }
 });
 

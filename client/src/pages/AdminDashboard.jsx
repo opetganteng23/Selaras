@@ -4,6 +4,7 @@ import UsersTab from '../components/Admin/UsersTab';
 import AiConfigTab from '../components/Admin/AiConfigTab';
 import KnowledgeTab from '../components/Admin/KnowledgeTab';
 import CasesTab from '../components/Admin/CasesTab';
+import HeroImageTab from '../components/Admin/HeroImageTab';
 import { theme } from '../styles/theme';
 
 const TABS = [
@@ -11,6 +12,7 @@ const TABS = [
   { key: 'users', label: 'Pengguna', component: UsersTab },
   { key: 'ai', label: 'Konfigurasi AI', component: AiConfigTab },
   { key: 'knowledge', label: 'Basis Pengetahuan', component: KnowledgeTab },
+  { key: 'hero', label: 'Gambar Beranda', component: HeroImageTab },
 ];
 
 export default function AdminDashboard() {

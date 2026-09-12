@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import logo from '../assets/logo.png';
 import { quickExit } from '../utils/quickExit';
@@ -8,6 +9,14 @@ function scrollToSection(id) {
 
 export default function Landing() {
   const navigate = useNavigate();
+  const [heroImage, setHeroImage] = useState('');
+
+  useEffect(() => {
+    fetch('/api/site-config')
+      .then((res) => res.json())
+      .then((data) => setHeroImage(data.heroImage || ''))
+      .catch(() => {});
+  }, []);
 
   return (
     <div className="bb-page">
@@ -53,25 +62,31 @@ export default function Landing() {
         </div>
 
         <div className="hero-visual">
-          <div className="float-badge"><span className="d"></span> Tingkat risiko: rendah</div>
-          <div className="bubble-card">
-            <div className="bc-head">
-              <div className="bc-avatar">
-                <svg viewBox="0 0 24 24" fill="none"><path d="M4 5h16v10H8l-4 4V5z" fill="#fff" /></svg>
+          {heroImage ? (
+            <img src={heroImage} alt="Berani Bicara" className="hero-image" />
+          ) : (
+            <>
+              <div className="float-badge"><span className="d"></span> Tingkat risiko: rendah</div>
+              <div className="bubble-card">
+                <div className="bc-head">
+                  <div className="bc-avatar">
+                    <svg viewBox="0 0 24 24" fill="none"><path d="M4 5h16v10H8l-4 4V5z" fill="#fff" /></svg>
+                  </div>
+                  <div>
+                    <div className="bc-name">Berani Bicara</div>
+                    <div className="bc-sub">Pendamping awal</div>
+                  </div>
+                </div>
+                <div className="msg bot">Halo, terima kasih sudah berani cerita. Boleh aku tahu, ini soal apa yang sedang kamu alami?</div>
+                <div className="msg user">Foto saya disebar tanpa izin di grup chat.</div>
+                <div className="msg bot">Aku dengar kamu, dan ini bukan salahmu. Mau aku bantu jelaskan langkah amanmu dulu, atau kamu ingin cerita lebih dulu?</div>
+                <div className="chip-row">
+                  <div className="chip">Jelaskan langkah aman</div>
+                  <div className="chip">Aku ingin cerita dulu</div>
+                </div>
               </div>
-              <div>
-                <div className="bc-name">Berani Bicara</div>
-                <div className="bc-sub">Pendamping awal</div>
-              </div>
-            </div>
-            <div className="msg bot">Halo, terima kasih sudah berani cerita. Boleh aku tahu, ini soal apa yang sedang kamu alami?</div>
-            <div className="msg user">Foto saya disebar tanpa izin di grup chat.</div>
-            <div className="msg bot">Aku dengar kamu, dan ini bukan salahmu. Mau aku bantu jelaskan langkah amanmu dulu, atau kamu ingin cerita lebih dulu?</div>
-            <div className="chip-row">
-              <div className="chip">Jelaskan langkah aman</div>
-              <div className="chip">Aku ingin cerita dulu</div>
-            </div>
-          </div>
+            </>
+          )}
         </div>
       </div>
 
