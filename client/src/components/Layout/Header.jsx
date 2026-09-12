@@ -8,9 +8,26 @@ export default function Header({ riskLevel }) {
 
   return (
     <div className="chat-header">
-      <button className="brand" onClick={() => navigate('/')}>
-        <img src={logo} alt="Berani Bicara" />
-      </button>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+        <button className="brand" onClick={() => navigate('/')}>
+          <img src={logo} alt="Berani Bicara" />
+        </button>
+        <button
+          onClick={() => navigate('/')}
+          style={{
+            background: 'none',
+            border: 'none',
+            color: 'var(--ink-soft)',
+            fontSize: 13,
+            fontWeight: 500,
+            cursor: 'pointer',
+            fontFamily: 'inherit',
+            padding: 0,
+          }}
+        >
+          Kembali ke beranda
+        </button>
+      </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <RiskBadge level={riskLevel} />
         <button className="quick-exit" onClick={quickExit}>
