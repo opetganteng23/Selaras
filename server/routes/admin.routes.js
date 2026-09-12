@@ -1,17 +1,22 @@
 const express = require('express');
 const router = express.Router();
+const bcrypt = require('bcrypt');
+const multer = require('multer');
 const { body, query, param, validationResult } = require('express-validator');
 const Case = require('../models/Case');
+const AdminUser = require('../models/AdminUser');
+const AiConfig = require('../models/AiConfig');
+const KnowledgeEntry = require('../models/KnowledgeEntry');
+const { requireAuth, requireRole } = require('../middleware/auth');
+const { sanitizeUser } = require('../services/auth.service');
 
-function requireAdmin(req, res, next) {
-  const key = req.headers['x-admin-key'];
-  if (!key || key !== process.env.ADMIN_SECRET_KEY) {
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
-  next();
-}
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024 } });
 
-router.get('/cases', requireAdmin, [
+router.use(requireAuth, requireRole('admin'));
+
+// Cases
+
+router.get('/cases', [
   query('page').optional().isInt({ min: 1 }),
   query('limit').optional().isInt({ min: 1, max: 100 }),
 ], async (req, res) => {
@@ -34,7 +39,7 @@ router.get('/cases', requireAdmin, [
   res.json({ cases, total, page: parseInt(page, 10), limit: parseInt(limit, 10) });
 });
 
-router.patch('/cases/:id/status', requireAdmin, [
+router.patch('/cases/:id/status', [
   param('id').isMongoId(),
   body('status').isIn(['open', 'in_progress', 'closed']),
 ], async (req, res) => {
@@ -48,6 +53,209 @@ router.patch('/cases/:id/status', requireAdmin, [
   );
   if (!updated) return res.status(404).json({ error: 'Kasus tidak ditemukan' });
   res.json(updated);
+});
+
+// User management (CRUD)
+
+router.get('/users', async (req, res) => {
+  const users = await AdminUser.find().sort({ createdAt: -1 });
+  res.json({ users: users.map(sanitizeUser) });
+});
+
+router.post('/users', [
+  body('name').trim().isLength({ min: 2, max: 100 }),
+  body('email').isEmail(),
+  body('password').isLength({ min: 6, max: 100 }),
+  body('role').isIn(['admin', 'pendamping']),
+], async (req, res, next) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+
+  try {
+    const { name, email, password, role } = req.body;
+    const existing = await AdminUser.findOne({ email: email.toLowerCase().trim() });
+    if (existing) return res.status(409).json({ error: 'Email sudah terdaftar' });
+
+    const passwordHash = await bcrypt.hash(password, 12);
+    const user = await AdminUser.create({
+      name,
+      email: email.toLowerCase().trim(),
+      passwordHash,
+      role,
+      isVerified: true,
+    });
+
+    res.status(201).json({ user: sanitizeUser(user) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch('/users/:id', [
+  param('id').isMongoId(),
+  body('name').optional().trim().isLength({ min: 2, max: 100 }),
+  body('role').optional().isIn(['admin', 'pendamping']),
+  body('isActive').optional().isBoolean(),
+  body('password').optional().isLength({ min: 6, max: 100 }),
+], async (req, res, next) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+
+  try {
+    const update = {};
+    if (req.body.name !== undefined) update.name = req.body.name;
+    if (req.body.role !== undefined) update.role = req.body.role;
+    if (req.body.isActive !== undefined) update.isActive = req.body.isActive;
+    if (req.body.password) update.passwordHash = await bcrypt.hash(req.body.password, 12);
+
+    const user = await AdminUser.findByIdAndUpdate(req.params.id, update, { new: true });
+    if (!user) return res.status(404).json({ error: 'Pengguna tidak ditemukan' });
+    res.json({ user: sanitizeUser(user) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/users/:id', [
+  param('id').isMongoId(),
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+
+  if (req.params.id === req.user._id.toString()) {
+    return res.status(400).json({ error: 'Tidak dapat menghapus akun sendiri' });
+  }
+
+  const deleted = await AdminUser.findByIdAndDelete(req.params.id);
+  if (!deleted) return res.status(404).json({ error: 'Pengguna tidak ditemukan' });
+  res.status(204).end();
+});
+
+// AI configuration
+
+router.get('/ai-config', async (req, res) => {
+  const config = await AiConfig.getConfig();
+  res.json({ config });
+});
+
+router.put('/ai-config', [
+  body('model').optional().trim().isLength({ min: 1, max: 100 }),
+  body('temperature').optional().isFloat({ min: 0, max: 1 }),
+  body('maxTokens').optional().isInt({ min: 128, max: 4096 }),
+  body('extraInstructions').optional().trim().isLength({ max: 4000 }),
+], async (req, res, next) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+
+  try {
+    const config = await AiConfig.getConfig();
+    if (req.body.model !== undefined) config.model = req.body.model;
+    if (req.body.temperature !== undefined) config.temperature = req.body.temperature;
+    if (req.body.maxTokens !== undefined) config.maxTokens = req.body.maxTokens;
+    if (req.body.extraInstructions !== undefined) config.extraInstructions = req.body.extraInstructions;
+    config.updatedAt = new Date();
+    config.updatedBy = req.user._id;
+    await config.save();
+
+    res.json({ config });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Knowledge base (RAG) management
+
+router.get('/knowledge', async (req, res) => {
+  const { category } = req.query;
+  const filter = {};
+  if (category) filter.category = category;
+  const entries = await KnowledgeEntry.find(filter).sort({ updatedAt: -1 });
+  res.json({ entries });
+});
+
+router.post('/knowledge', [
+  body('category').isIn(['kbgo_type', 'action_guide', 'platform_report', 'legal_info', 'emotional_support', 'evidence_guide', 'referral']),
+  body('title').trim().isLength({ min: 1, max: 200 }),
+  body('content').trim().isLength({ min: 1, max: 5000 }),
+  body('tags').optional().isArray(),
+  body('riskLevels').optional().isArray(),
+], async (req, res, next) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+
+  try {
+    const { category, title, content, tags = [], riskLevels = [] } = req.body;
+    const entry = await KnowledgeEntry.create({
+      category, title, content, tags, riskLevels, isActive: true, updatedAt: new Date(),
+    });
+    res.status(201).json({ entry });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch('/knowledge/:id', [
+  param('id').isMongoId(),
+  body('title').optional().trim().isLength({ min: 1, max: 200 }),
+  body('content').optional().trim().isLength({ min: 1, max: 5000 }),
+  body('tags').optional().isArray(),
+  body('riskLevels').optional().isArray(),
+  body('isActive').optional().isBoolean(),
+], async (req, res, next) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+
+  try {
+    const update = { ...req.body, updatedAt: new Date() };
+    const entry = await KnowledgeEntry.findByIdAndUpdate(req.params.id, update, { new: true });
+    if (!entry) return res.status(404).json({ error: 'Entri tidak ditemukan' });
+    res.json({ entry });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/knowledge/:id', [
+  param('id').isMongoId(),
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+
+  const deleted = await KnowledgeEntry.findByIdAndDelete(req.params.id);
+  if (!deleted) return res.status(404).json({ error: 'Entri tidak ditemukan' });
+  res.status(204).end();
+});
+
+router.post('/knowledge/upload', upload.single('file'), async (req, res, next) => {
+  if (!req.file) return res.status(400).json({ error: 'File tidak ditemukan' });
+
+  try {
+    const parsed = JSON.parse(req.file.buffer.toString('utf-8'));
+    const entries = Array.isArray(parsed) ? parsed : [parsed];
+
+    const validCategories = ['kbgo_type', 'action_guide', 'platform_report', 'legal_info', 'emotional_support', 'evidence_guide', 'referral'];
+    const sanitized = [];
+
+    for (const item of entries) {
+      if (!item.title || !item.content || !validCategories.includes(item.category)) {
+        return res.status(400).json({ error: 'Format entri tidak valid, pastikan category, title, dan content terisi benar' });
+      }
+      sanitized.push({
+        category: item.category,
+        title: String(item.title).slice(0, 200),
+        content: String(item.content).slice(0, 5000),
+        tags: Array.isArray(item.tags) ? item.tags : [],
+        riskLevels: Array.isArray(item.riskLevels) ? item.riskLevels : [],
+        isActive: true,
+        updatedAt: new Date(),
+      });
+    }
+
+    const inserted = await KnowledgeEntry.insertMany(sanitized);
+    res.status(201).json({ inserted: inserted.length });
+  } catch (err) {
+    res.status(400).json({ error: 'Gagal memproses file, pastikan format JSON valid' });
+  }
 });
 
 module.exports = router;

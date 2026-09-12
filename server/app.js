@@ -3,11 +3,13 @@ const cors = require('cors');
 const helmet = require('helmet');
 const session = require('express-session');
 const MongoStore = require('connect-mongo');
+const cookieParser = require('cookie-parser');
 const path = require('path');
 
 const chatRoutes = require('./routes/chat.routes');
 const caseRoutes = require('./routes/case.routes');
 const adminRoutes = require('./routes/admin.routes');
+const authRoutes = require('./routes/auth.routes');
 const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
@@ -30,6 +32,7 @@ app.use(cors({
 }));
 
 app.use(express.json({ limit: '10kb' }));
+app.use(cookieParser());
 
 app.use(session({
   secret: process.env.SESSION_SECRET || 'dev-secret-change-me',
@@ -47,6 +50,7 @@ app.use(session({
   }
 }));
 
+app.use('/api/auth', authRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/cases', caseRoutes);
 app.use('/api/admin', adminRoutes);

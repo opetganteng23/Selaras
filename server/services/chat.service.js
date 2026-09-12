@@ -1,6 +1,7 @@
 const groq = require('../config/groq');
 const { buildSystemPrompt } = require('../prompts/system.prompt');
 const Conversation = require('../models/Conversation');
+const AiConfig = require('../models/AiConfig');
 const { stripEmojiAndDashes } = require('../utils/sanitizeText');
 
 function extractMeta(content) {
@@ -28,8 +29,11 @@ async function streamChatResponse(sessionId, userMessage, depth, res) {
     content: m.content,
   }));
 
+  const aiConfig = await AiConfig.getConfig();
+  const systemPrompt = buildSystemPrompt(depth) + (aiConfig.extraInstructions ? `\n${aiConfig.extraInstructions}` : '');
+
   const messages = [
-    { role: 'system', content: buildSystemPrompt(depth) },
+    { role: 'system', content: systemPrompt },
     ...historyMessages,
     { role: 'user', content: userMessage },
   ];
@@ -40,10 +44,10 @@ async function streamChatResponse(sessionId, userMessage, depth, res) {
   res.flushHeaders();
 
   const stream = await groq.chat.completions.create({
-    model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+    model: aiConfig.model || process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
     messages,
-    max_tokens: 1024,
-    temperature: 0.4,
+    max_tokens: aiConfig.maxTokens || 1024,
+    temperature: aiConfig.temperature ?? 0.4,
     stream: true,
   });
 

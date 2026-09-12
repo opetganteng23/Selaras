@@ -1,5 +1,34 @@
+import { useEffect } from 'react';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import ChatWindow from './components/Chat/ChatWindow';
+import AdminLogin from './pages/AdminLogin';
+import AdminRegister from './pages/AdminRegister';
+import AdminDashboard from './pages/AdminDashboard';
+import ProtectedRoute from './components/Admin/ProtectedRoute';
+import useAuthStore from './store/authStore';
 
 export default function App() {
-  return <ChatWindow />;
+  const bootstrap = useAuthStore((s) => s.bootstrap);
+
+  useEffect(() => {
+    bootstrap();
+  }, [bootstrap]);
+
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<ChatWindow />} />
+        <Route path="/admin/login" element={<AdminLogin />} />
+        <Route path="/admin/register" element={<AdminRegister />} />
+        <Route
+          path="/admin"
+          element={(
+            <ProtectedRoute>
+              <AdminDashboard />
+            </ProtectedRoute>
+          )}
+        />
+      </Routes>
+    </BrowserRouter>
+  );
 }

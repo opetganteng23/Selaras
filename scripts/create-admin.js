@@ -4,21 +4,35 @@ const bcrypt = require('bcrypt');
 const AdminUser = require('../server/models/AdminUser');
 
 async function createAdmin() {
-  const email = process.env.ADMIN_EMAIL || 'admin@example.com';
+  const email = (process.env.ADMIN_EMAIL || 'admin@example.com').toLowerCase().trim();
   const password = process.env.ADMIN_PASSWORD || 'changeme';
+  const name = process.env.ADMIN_NAME || 'Administrator';
 
   await mongoose.connect(process.env.MONGODB_URI);
 
+  const passwordHash = await bcrypt.hash(password, 12);
   const existing = await AdminUser.findOne({ email });
+
   if (existing) {
-    console.log('Admin dengan email tersebut sudah ada:', email);
-    process.exit(0);
+    existing.name = name;
+    existing.passwordHash = passwordHash;
+    existing.role = 'admin';
+    existing.isVerified = true;
+    existing.isActive = true;
+    await existing.save();
+    console.log('Admin berhasil diperbarui:', email);
+  } else {
+    await AdminUser.create({
+      name,
+      email,
+      passwordHash,
+      role: 'admin',
+      isVerified: true,
+      isActive: true,
+    });
+    console.log('Admin berhasil dibuat:', email);
   }
 
-  const passwordHash = await bcrypt.hash(password, 12);
-  await AdminUser.create({ email, passwordHash, role: 'admin' });
-
-  console.log('Admin berhasil dibuat:', email);
   process.exit(0);
 }
 
