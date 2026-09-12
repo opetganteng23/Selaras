@@ -44,7 +44,7 @@ async function streamChatResponse(sessionId, userMessage, depth, res) {
   res.flushHeaders();
 
   const stream = await groq.chat.completions.create({
-    model: aiConfig.model || process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+    model: aiConfig.model || process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
     messages,
     max_tokens: aiConfig.maxTokens || 1024,
     temperature: aiConfig.temperature ?? 0.4,
