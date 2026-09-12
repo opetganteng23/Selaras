@@ -1,5 +1,8 @@
 require('dotenv').config();
-const mongoose = require('mongoose');
+// Must resolve mongoose from server/node_modules so this shares the same
+// singleton connection as the KnowledgeEntry model, otherwise the model
+// stays on a disconnected instance and every query hangs until it times out.
+const mongoose = require('../server/node_modules/mongoose');
 const KnowledgeEntry = require('../server/models/KnowledgeEntry');
 
 async function seed() {

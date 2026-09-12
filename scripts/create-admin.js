@@ -1,6 +1,9 @@
 require('dotenv').config();
-const mongoose = require('mongoose');
-const bcrypt = require('bcrypt');
+// Must resolve mongoose from server/node_modules so this shares the same
+// singleton connection as the AdminUser model, otherwise the model stays
+// on a disconnected instance and every query hangs until it times out.
+const mongoose = require('../server/node_modules/mongoose');
+const bcrypt = require('../server/node_modules/bcrypt');
 const AdminUser = require('../server/models/AdminUser');
 
 async function createAdmin() {
