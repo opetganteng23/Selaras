@@ -4,12 +4,10 @@ import MessageBubble from './MessageBubble';
 import QuickOptions from './QuickOptions';
 import InputBar from './InputBar';
 import Header from '../Layout/Header';
-import RiskBadge from '../UI/RiskBadge';
 import TypingIndicator from '../UI/TypingIndicator';
 import ConsentModal from '../Handoff/ConsentModal';
 import CaseSummary from '../Handoff/CaseSummary';
 import { submitCase } from '../../services/api';
-import { theme } from '../../styles/theme';
 
 const HANDOFF_TRIGGER = 'Hubungi pendamping';
 
@@ -62,37 +60,32 @@ export default function ChatWindow() {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', maxWidth: 680, margin: '0 auto', background: theme.background }}>
-      <Header />
+    <div className="chat-shell">
+      <Header riskLevel={riskLevel} />
 
-      <div style={{ padding: '10px 16px', display: 'flex', alignItems: 'center', gap: 8 }}>
-        <RiskBadge level={riskLevel} />
+      <div className="chat-body">
+        <div className="chat-thread">
+          {messages.length === 0 && (
+            <div className="thread-msg bot">
+              Halo, kamu berada di ruang yang aman. Aku di sini untuk mendengarkan, bukan untuk
+              menghakimi. Ceritakan saja apa yang sedang kamu alami, sesantai yang kamu mau.
+            </div>
+          )}
+          {messages.map((msg, i) => (
+            <MessageBubble key={i} message={msg} />
+          ))}
+          {isStreaming && streamingContent && (
+            <MessageBubble message={{ role: 'assistant', content: streamingContent, streaming: true }} />
+          )}
+          {isStreaming && !streamingContent && <TypingIndicator />}
+          {error && <p style={{ color: 'var(--risk-crisis)', fontSize: 13 }}>{error}</p>}
+
+          {quickOptions.length > 0 && !isStreaming && (
+            <QuickOptions options={quickOptions} onSelect={handleOptionSelect} />
+          )}
+          <div ref={bottomRef} />
+        </div>
       </div>
-
-      <div style={{ flex: 1, overflowY: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {messages.length === 0 && (
-          <div style={{ background: theme.surface, borderRadius: 12, padding: 16, fontSize: 14, color: theme.textMuted, lineHeight: 1.6 }}>
-            <strong>Halo, saya di sini untuk membantu.</strong>
-            <br />
-            Ceritakan apa yang sedang terjadi. Semua yang kamu ceritakan bersifat rahasia. Kamu tidak sendirian.
-          </div>
-        )}
-        {messages.map((msg, i) => (
-          <MessageBubble key={i} message={msg} />
-        ))}
-        {isStreaming && streamingContent && (
-          <MessageBubble message={{ role: 'assistant', content: streamingContent, streaming: true }} />
-        )}
-        {isStreaming && !streamingContent && <TypingIndicator />}
-        {error && (
-          <div style={{ color: '#991b1b', fontSize: 13, padding: '6px 4px' }}>{error}</div>
-        )}
-        <div ref={bottomRef} />
-      </div>
-
-      {quickOptions.length > 0 && !isStreaming && (
-        <QuickOptions options={quickOptions} onSelect={handleOptionSelect} />
-      )}
 
       <InputBar onSend={sendMessage} disabled={isStreaming} />
 

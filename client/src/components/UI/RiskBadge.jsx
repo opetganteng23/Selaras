@@ -1,34 +1,25 @@
 const RISK_LABELS = {
-  rendah: 'Risiko Rendah',
-  sedang: 'Risiko Sedang',
-  tinggi: 'Risiko Tinggi',
-  krisis: 'Situasi Krisis',
+  rendah: 'Tingkat risiko: rendah',
+  sedang: 'Tingkat risiko: sedang',
+  tinggi: 'Tingkat risiko: tinggi',
+  krisis: 'Situasi krisis',
 };
 
 const RISK_COLORS = {
-  rendah: { bg: '#dcfce7', text: '#166534' },
-  sedang: { bg: '#fef9c3', text: '#854d0e' },
-  tinggi: { bg: '#fee2e2', text: '#991b1b' },
-  krisis: { bg: '#7f1d1d', text: '#ffffff' },
+  rendah: { bg: '#eef8f1', border: '#d5eedd', text: 'var(--risk-low)' },
+  sedang: { bg: '#fdf6e8', border: '#f2e2b8', text: 'var(--risk-mid)' },
+  tinggi: { bg: '#fdece3', border: '#f6cdb8', text: 'var(--risk-high)' },
+  krisis: { bg: '#fbe7e7', border: '#f0bcbc', text: 'var(--risk-crisis)' },
 };
 
 export default function RiskBadge({ level }) {
-  if (!level || !RISK_LABELS[level]) return null;
-  const color = RISK_COLORS[level];
+  const known = level && RISK_LABELS[level];
+  const label = known ? RISK_LABELS[level] : 'Ruang aman untuk bercerita';
+  const color = known ? RISK_COLORS[level] : { bg: '#eef8f1', border: '#d5eedd', text: 'var(--risk-low)' };
 
   return (
-    <span
-      style={{
-        display: 'inline-block',
-        background: color.bg,
-        color: color.text,
-        borderRadius: 20,
-        padding: '4px 12px',
-        fontSize: 12,
-        fontWeight: 600,
-      }}
-    >
-      {RISK_LABELS[level]}
-    </span>
+    <div className="risk-pill" style={{ background: color.bg, borderColor: color.border, color: color.text }}>
+      <span className="d" style={{ background: color.text }}></span> {label}
+    </div>
   );
 }

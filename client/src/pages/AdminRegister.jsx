@@ -1,10 +1,15 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { adminJson } from '../services/adminApi';
 import useAuthStore from '../store/authStore';
-import AuthLayout from '../components/Admin/AuthLayout';
-import { inputStyle, buttonStyle, errorStyle, linkTextStyle } from './AdminLogin';
-import { theme } from '../styles/theme';
+import AuthShell from '../components/Admin/AuthShell';
+import OtpBoxes from '../components/Admin/OtpBoxes';
+
+const SIDE_POINTS = [
+  'Pendaftaran ditinjau sebelum akses diberikan',
+  'Kata sandi kamu dienkripsi dan tidak pernah terlihat siapa pun',
+  'Verifikasi email wajib untuk setiap akun baru',
+];
 
 export default function AdminRegister() {
   const navigate = useNavigate();
@@ -14,6 +19,7 @@ export default function AdminRegister() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -21,12 +27,19 @@ export default function AdminRegister() {
   const handleRegister = async (e) => {
     e.preventDefault();
     setError('');
+
+    if (password !== confirmPassword) {
+      setError('Kata sandi dan ulangi kata sandi tidak sama');
+      return;
+    }
+
     setLoading(true);
     try {
       await adminJson('/api/auth/register', {
         method: 'POST',
         body: JSON.stringify({ name, email, password }),
       });
+      setCode('');
       setStep('otp');
     } catch (err) {
       setError(err.message);
@@ -53,66 +66,74 @@ export default function AdminRegister() {
     }
   };
 
-  return (
-    <AuthLayout title="Daftar Akun Pendamping">
-      {step === 'form' && (
-        <form onSubmit={handleRegister} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <input
-            type="text"
-            placeholder="Nama lengkap"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-            style={inputStyle}
-          />
-          <input
-            type="email"
-            placeholder="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            style={inputStyle}
-          />
-          <input
-            type="password"
-            placeholder="Kata sandi, minimal 6 karakter"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            minLength={6}
-            required
-            style={inputStyle}
-          />
-          {error && <p style={errorStyle}>{error}</p>}
-          <button type="submit" disabled={loading} style={buttonStyle(loading)}>
-            {loading ? 'Memproses...' : 'Kirim Kode OTP'}
-          </button>
-          <p style={linkTextStyle}>
-            Sudah punya akun, <Link to="/admin/login" style={{ color: theme.primaryDark }}>masuk di sini</Link>
-          </p>
-        </form>
-      )}
+  const handleResend = async () => {
+    setError('');
+    try {
+      await adminJson('/api/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({ name, email, password }),
+      });
+    } catch (err) {
+      setError(err.message);
+    }
+  };
 
-      {step === 'otp' && (
-        <form onSubmit={handleVerify} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <p style={{ fontSize: 13, color: theme.textMuted, margin: 0 }}>
-            Kode OTP telah dikirim ke {email}. Masukkan kode 6 digit di bawah ini.
-          </p>
-          <input
-            type="text"
-            inputMode="numeric"
-            placeholder="Kode OTP"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            maxLength={6}
-            required
-            style={inputStyle}
-          />
-          {error && <p style={errorStyle}>{error}</p>}
-          <button type="submit" disabled={loading} style={buttonStyle(loading)}>
-            {loading ? 'Memverifikasi...' : 'Verifikasi dan Masuk'}
-          </button>
-        </form>
-      )}
-    </AuthLayout>
+  return (
+    <div className="bb-page">
+      <AuthShell
+        quote="Menjadi pendamping bukan soal punya semua jawaban, tapi bersedia hadir mendengarkan."
+        points={SIDE_POINTS}
+      >
+        {step === 'form' && (
+          <form onSubmit={handleRegister}>
+            <button type="button" className="back" onClick={() => navigate('/')}>Kembali ke beranda</button>
+            <h1>Daftar sebagai pendamping</h1>
+            <p className="hint">Buat akun untuk mengelola kasus, basis pengetahuan, dan konfigurasi chatbot.</p>
+            <div className="field">
+              <label>Nama lengkap</label>
+              <input type="text" placeholder="Nama kamu" value={name} onChange={(e) => setName(e.target.value)} required />
+            </div>
+            <div className="field">
+              <label>Email</label>
+              <input type="email" placeholder="nama@lembaga.org" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            </div>
+            <div className="field-row">
+              <div className="field">
+                <label>Kata sandi</label>
+                <input type="password" placeholder="Minimal 6 karakter" value={password} onChange={(e) => setPassword(e.target.value)} minLength={6} required />
+              </div>
+              <div className="field">
+                <label>Ulangi kata sandi</label>
+                <input type="password" placeholder="Ulangi kata sandi" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} minLength={6} required />
+              </div>
+            </div>
+            {error && <p className="form-error">{error}</p>}
+            <button type="submit" className="btn-full" disabled={loading}>
+              {loading ? 'Memproses...' : 'Buat akun dan kirim kode'}
+            </button>
+            <div className="switch-line">
+              Sudah punya akun, <span className="link" onClick={() => navigate('/admin/login')}>masuk di sini</span>
+            </div>
+          </form>
+        )}
+
+        {step === 'otp' && (
+          <form onSubmit={handleVerify}>
+            <button type="button" className="back" onClick={() => setStep('form')}>Ubah data pendaftaran</button>
+            <h1>Verifikasi email kamu</h1>
+            <p className="hint">Kami mengirim kode 6 digit ke <b>{email}</b>. Masukkan kode untuk mengaktifkan akun.</p>
+            <OtpBoxes value={code} onChange={setCode} />
+            <div className="otp-meta">
+              Kode berlaku selama <b>5 menit</b>.{' '}
+              <button type="button" className="resend" onClick={handleResend}>Kirim ulang kode</button>
+            </div>
+            {error && <p className="form-error">{error}</p>}
+            <button type="submit" className="btn-full" disabled={loading || code.length < 6}>
+              {loading ? 'Mengaktifkan...' : 'Aktifkan akun'}
+            </button>
+          </form>
+        )}
+      </AuthShell>
+    </div>
   );
 }

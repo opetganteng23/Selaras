@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { theme } from '../../styles/theme';
 
 export default function InputBar({ onSend, disabled }) {
   const [value, setValue] = useState('');
@@ -12,40 +11,22 @@ export default function InputBar({ onSend, disabled }) {
   };
 
   return (
-    <form onSubmit={handleSubmit} style={{ padding: 12, display: 'flex', gap: 8, borderTop: '1px solid #e5e7eb' }}>
-      <input
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        placeholder="Ketik pesanmu di sini"
-        disabled={disabled}
-        style={{
-          flex: 1,
-          padding: '10px 14px',
-          borderRadius: 24,
-          border: '1px solid #d1d5db',
-          fontSize: 14,
-          outline: 'none',
-          fontFamily: 'inherit',
-        }}
-      />
-      <button
-        type="submit"
-        disabled={disabled || !value.trim()}
-        style={{
-          background: theme.primary,
-          color: '#ffffff',
-          border: 'none',
-          borderRadius: 24,
-          padding: '10px 22px',
-          cursor: disabled || !value.trim() ? 'not-allowed' : 'pointer',
-          opacity: disabled || !value.trim() ? 0.6 : 1,
-          fontWeight: 600,
-          fontSize: 14,
-          fontFamily: 'inherit',
-        }}
-      >
-        Kirim
-      </button>
-    </form>
+    <div className="chat-input-wrap">
+      <div style={{ width: '100%', maxWidth: 680 }}>
+        <form className="chat-input" onSubmit={handleSubmit}>
+          <input
+            type="text"
+            placeholder="Tulis pesanmu di sini..."
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            disabled={disabled}
+          />
+          <button type="submit" className="send-btn" disabled={disabled || !value.trim()}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 12l16-7-6 16-2-7-8-2z" fill="#fff" /></svg>
+          </button>
+        </form>
+        <div className="disclaimer">Berani Bicara adalah pendamping awal, bukan pengganti bantuan hukum atau psikologis profesional.</div>
+      </div>
+    </div>
   );
 }
