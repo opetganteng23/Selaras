@@ -13,6 +13,7 @@ const CATEGORIES = [
 ];
 
 const emptyForm = { category: 'action_guide', title: '', content: '', tags: '', riskLevels: '' };
+const emptyPdfUpload = { category: '', title: '', tags: '', riskLevels: '' };
 
 export default function KnowledgeTab() {
   const [entries, setEntries] = useState([]);
@@ -20,6 +21,9 @@ export default function KnowledgeTab() {
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState('');
   const [uploadMessage, setUploadMessage] = useState('');
+  const [pendingPdf, setPendingPdf] = useState(null);
+  const [pdfUpload, setPdfUpload] = useState(emptyPdfUpload);
+  const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef(null);
 
   const loadEntries = async () => {
@@ -80,15 +84,10 @@ export default function KnowledgeTab() {
     }
   };
 
-  const handleFileUpload = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+  const submitUpload = async (formData) => {
+    setUploading(true);
     setUploadMessage('');
     setError('');
-
-    const formData = new FormData();
-    formData.append('file', file);
-
     try {
       const res = await adminFetch('/api/admin/knowledge/upload', {
         method: 'POST',
@@ -98,20 +97,116 @@ export default function KnowledgeTab() {
       if (!res.ok) throw new Error(data.error || 'Gagal mengunggah file');
       setUploadMessage(`Berhasil menambahkan ${data.inserted} entri`);
       await loadEntries();
+      return true;
     } catch (err) {
       setError(err.message);
+      return false;
     } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleFileSelect = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    setUploadMessage('');
+    setError('');
+    setPendingPdf(null);
+
+    if (file.type === 'application/pdf') {
+      setPendingPdf(file);
+      setPdfUpload(emptyPdfUpload);
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('file', file);
+    await submitUpload(formData);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handlePdfSubmit = async (e) => {
+    e.preventDefault();
+    if (!pendingPdf || !pdfUpload.category) return;
+
+    const formData = new FormData();
+    formData.append('file', pendingPdf);
+    formData.append('category', pdfUpload.category);
+    if (pdfUpload.title) formData.append('title', pdfUpload.title);
+    if (pdfUpload.tags) formData.append('tags', pdfUpload.tags);
+    if (pdfUpload.riskLevels) formData.append('riskLevels', pdfUpload.riskLevels);
+
+    const ok = await submitUpload(formData);
+    if (ok) {
+      setPendingPdf(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
   return (
     <div>
-      <h2 style={sectionTitle}>Unggah Basis Pengetahuan, format JSON</h2>
+      <h2 style={sectionTitle}>Unggah Basis Pengetahuan, format JSON atau PDF</h2>
       <p style={{ fontSize: 12, color: theme.textMuted, margin: '0 0 10px' }}>
         File JSON berisi array objek dengan field category, title, content, tags, dan riskLevels.
+        File PDF akan diekstrak teksnya secara otomatis dan dipecah menjadi beberapa entri jika perlu,
+        pilih kategori untuk PDF di bawah setelah memilih file.
       </p>
-      <input ref={fileInputRef} type="file" accept="application/json" onChange={handleFileUpload} style={{ marginBottom: 20, fontSize: 13 }} />
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="application/json,application/pdf"
+        onChange={handleFileSelect}
+        disabled={uploading}
+        style={{ marginBottom: 12, fontSize: 13 }}
+      />
+
+      {pendingPdf && (
+        <form onSubmit={handlePdfSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 480, marginBottom: 16, padding: 14, border: `1px solid ${theme.border}`, borderRadius: 10 }}>
+          <p style={{ fontSize: 12.5, color: theme.textMuted, margin: 0 }}>
+            File dipilih: <strong>{pendingPdf.name}</strong>
+          </p>
+          <select
+            value={pdfUpload.category}
+            onChange={(e) => setPdfUpload({ ...pdfUpload, category: e.target.value })}
+            required
+            style={fieldStyle}
+          >
+            <option value="" disabled>Pilih kategori</option>
+            {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+          <input
+            placeholder="Judul, kosongkan untuk pakai nama file"
+            value={pdfUpload.title}
+            onChange={(e) => setPdfUpload({ ...pdfUpload, title: e.target.value })}
+            style={fieldStyle}
+          />
+          <input
+            placeholder="Tag, pisahkan dengan koma"
+            value={pdfUpload.tags}
+            onChange={(e) => setPdfUpload({ ...pdfUpload, tags: e.target.value })}
+            style={fieldStyle}
+          />
+          <input
+            placeholder="Level risiko relevan, pisahkan dengan koma"
+            value={pdfUpload.riskLevels}
+            onChange={(e) => setPdfUpload({ ...pdfUpload, riskLevels: e.target.value })}
+            style={fieldStyle}
+          />
+          <div style={{ display: 'flex', gap: 10 }}>
+            <button type="submit" disabled={uploading || !pdfUpload.category} style={buttonStyle}>
+              {uploading ? 'Mengunggah...' : 'Unggah PDF'}
+            </button>
+            <button
+              type="button"
+              onClick={() => { setPendingPdf(null); if (fileInputRef.current) fileInputRef.current.value = ''; }}
+              style={{ ...linkButton, fontSize: 13 }}
+            >
+              Batal
+            </button>
+          </div>
+        </form>
+      )}
+
       {uploadMessage && <p style={{ color: '#166534', fontSize: 13 }}>{uploadMessage}</p>}
 
       <h2 style={sectionTitle}>Tambah Entri Manual</h2>

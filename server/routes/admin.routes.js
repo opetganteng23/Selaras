@@ -10,8 +10,21 @@ const KnowledgeEntry = require('../models/KnowledgeEntry');
 const SiteConfig = require('../models/SiteConfig');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { sanitizeUser } = require('../services/auth.service');
+const { extractPdfText } = require('../services/pdf.service');
+const { chunkText } = require('../utils/chunkText');
 
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024 } });
+const KNOWLEDGE_CATEGORIES = ['kbgo_type', 'action_guide', 'platform_report', 'legal_info', 'emotional_support', 'evidence_guide', 'referral'];
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype !== 'application/json' && file.mimetype !== 'application/pdf') {
+      return cb(new Error('File harus berformat JSON atau PDF'));
+    }
+    cb(null, true);
+  },
+});
 const uploadImage = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 2 * 1024 * 1024 },
@@ -185,7 +198,7 @@ router.get('/knowledge', async (req, res) => {
 });
 
 router.post('/knowledge', [
-  body('category').isIn(['kbgo_type', 'action_guide', 'platform_report', 'legal_info', 'emotional_support', 'evidence_guide', 'referral']),
+  body('category').isIn(KNOWLEDGE_CATEGORIES),
   body('title').trim().isLength({ min: 1, max: 200 }),
   body('content').trim().isLength({ min: 1, max: 5000 }),
   body('tags').optional().isArray(),
@@ -237,35 +250,73 @@ router.delete('/knowledge/:id', [
   res.status(204).end();
 });
 
-router.post('/knowledge/upload', upload.single('file'), async (req, res, next) => {
+router.post('/knowledge/upload', upload.single('file'), [
+  body('category').optional().isIn(KNOWLEDGE_CATEGORIES),
+  body('title').optional().trim().isLength({ max: 200 }),
+  body('tags').optional().trim().isLength({ max: 500 }),
+  body('riskLevels').optional().trim().isLength({ max: 200 }),
+], async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'File tidak ditemukan' });
 
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+
+  const isPdf = req.file.mimetype === 'application/pdf';
+
   try {
-    const parsed = JSON.parse(req.file.buffer.toString('utf-8'));
-    const entries = Array.isArray(parsed) ? parsed : [parsed];
+    let sanitized;
 
-    const validCategories = ['kbgo_type', 'action_guide', 'platform_report', 'legal_info', 'emotional_support', 'evidence_guide', 'referral'];
-    const sanitized = [];
-
-    for (const item of entries) {
-      if (!item.title || !item.content || !validCategories.includes(item.category)) {
-        return res.status(400).json({ error: 'Format entri tidak valid, pastikan category, title, dan content terisi benar' });
+    if (isPdf) {
+      const { category, title } = req.body;
+      if (!category) {
+        return res.status(400).json({ error: 'Pilih kategori untuk basis pengetahuan dari file PDF' });
       }
-      sanitized.push({
-        category: item.category,
-        title: String(item.title).slice(0, 200),
-        content: String(item.content).slice(0, 5000),
-        tags: Array.isArray(item.tags) ? item.tags : [],
-        riskLevels: Array.isArray(item.riskLevels) ? item.riskLevels : [],
+
+      const tags = req.body.tags ? req.body.tags.split(',').map((t) => t.trim()).filter(Boolean) : [];
+      const riskLevels = req.body.riskLevels ? req.body.riskLevels.split(',').map((t) => t.trim()).filter(Boolean) : [];
+      const baseTitle = title || req.file.originalname.replace(/\.pdf$/i, '');
+
+      const text = await extractPdfText(req.file.buffer);
+      const chunks = chunkText(text);
+
+      if (chunks.length === 0) {
+        return res.status(400).json({ error: 'Tidak ada teks yang bisa diekstrak dari PDF ini' });
+      }
+
+      sanitized = chunks.map((chunk, i) => ({
+        category,
+        title: chunks.length > 1 ? `${baseTitle} (bagian ${i + 1})`.slice(0, 200) : baseTitle.slice(0, 200),
+        content: chunk.slice(0, 5000),
+        tags,
+        riskLevels,
         isActive: true,
         updatedAt: new Date(),
-      });
+      }));
+    } else {
+      const parsed = JSON.parse(req.file.buffer.toString('utf-8'));
+      const entries = Array.isArray(parsed) ? parsed : [parsed];
+
+      sanitized = [];
+      for (const item of entries) {
+        if (!item.title || !item.content || !KNOWLEDGE_CATEGORIES.includes(item.category)) {
+          return res.status(400).json({ error: 'Format entri tidak valid, pastikan category, title, dan content terisi benar' });
+        }
+        sanitized.push({
+          category: item.category,
+          title: String(item.title).slice(0, 200),
+          content: String(item.content).slice(0, 5000),
+          tags: Array.isArray(item.tags) ? item.tags : [],
+          riskLevels: Array.isArray(item.riskLevels) ? item.riskLevels : [],
+          isActive: true,
+          updatedAt: new Date(),
+        });
+      }
     }
 
     const inserted = await KnowledgeEntry.insertMany(sanitized);
     res.status(201).json({ inserted: inserted.length });
   } catch (err) {
-    res.status(400).json({ error: 'Gagal memproses file, pastikan format JSON valid' });
+    res.status(400).json({ error: isPdf ? 'Gagal memproses PDF, pastikan file tidak rusak atau terkunci' : 'Gagal memproses file, pastikan format JSON valid' });
   }
 });
 
