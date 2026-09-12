@@ -1,0 +1,29 @@
+* {
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Poppins', sans-serif;
+  background-color: #faf9fc;
+  color: #1f2937;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, textarea {
+  font-family: 'Poppins', sans-serif;
+}
+
+button {
+  font-family: inherit;
+}
+
+@keyframes blink {
+  0%, 80%, 100% { opacity: 0.3; }
+  40% { opacity: 1; }
+}
