@@ -51,16 +51,48 @@ async function streamChatResponse(sessionId, userMessage, depth, res) {
     stream: true,
   });
 
+  const META_MARKER = '---META---';
   let fullContent = '';
+  let sentLength = 0;
+  let metaStarted = false;
 
   for await (const chunk of stream) {
     const token = chunk.choices[0]?.delta?.content || '';
-    if (token) {
-      fullContent += token;
-      const visibleToken = stripEmojiAndDashes(token.replace('---META---', ''));
-      if (visibleToken) {
-        res.write(`data: ${JSON.stringify({ type: 'token', content: visibleToken })}\n\n`);
+    if (!token) continue;
+    fullContent += token;
+    if (metaStarted) continue;
+
+    const searchFrom = Math.max(0, sentLength - (META_MARKER.length - 1));
+    const markerIndex = fullContent.indexOf(META_MARKER, searchFrom);
+
+    if (markerIndex !== -1) {
+      const toSend = fullContent.slice(sentLength, markerIndex);
+      sentLength = fullContent.length;
+      metaStarted = true;
+      const visible = stripEmojiAndDashes(toSend);
+      if (visible) {
+        res.write(`data: ${JSON.stringify({ type: 'token', content: visible })}\n\n`);
       }
+      continue;
+    }
+
+    // Marker could still be split across the next chunk, hold back a tail
+    // long enough to contain a partial marker until it is ruled out.
+    const safeEnd = Math.max(sentLength, fullContent.length - (META_MARKER.length - 1));
+    if (safeEnd > sentLength) {
+      const toSend = fullContent.slice(sentLength, safeEnd);
+      sentLength = safeEnd;
+      const visible = stripEmojiAndDashes(toSend);
+      if (visible) {
+        res.write(`data: ${JSON.stringify({ type: 'token', content: visible })}\n\n`);
+      }
+    }
+  }
+
+  if (!metaStarted && sentLength < fullContent.length) {
+    const visible = stripEmojiAndDashes(fullContent.slice(sentLength));
+    if (visible) {
+      res.write(`data: ${JSON.stringify({ type: 'token', content: visible })}\n\n`);
     }
   }
 
