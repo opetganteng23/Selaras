@@ -26,7 +26,7 @@ export default function AdminHeader() {
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <img src={logo} alt="Berani Bicara" style={{ height: 26, width: 'auto' }} />
+        <img src={logo} alt="Selaras" style={{ height: 26, width: 'auto' }} />
         <span style={{ fontSize: 13, opacity: 0.9 }}>Panel Admin</span>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>

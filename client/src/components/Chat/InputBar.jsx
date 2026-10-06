@@ -25,7 +25,7 @@ export default function InputBar({ onSend, disabled }) {
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 12l16-7-6 16-2-7-8-2z" fill="#fff" /></svg>
           </button>
         </form>
-        <div className="disclaimer">Berani Bicara adalah pendamping awal, bukan pengganti bantuan hukum atau psikologis profesional.</div>
+        <div className="disclaimer">Laras adalah pendamping awal, bukan pengganti bantuan hukum atau psikologis profesional.</div>
       </div>
     </div>
   );

@@ -10,10 +10,10 @@ export default function AuthShell({ quote, points, children }) {
   return (
     <div className="auth-wrap">
       <div className="auth-side">
-        <div className="brand"><img src={logo} alt="Berani Bicara" /></div>
+        <div className="brand"><img src={logo} alt="Selaras" /></div>
         <div>
           <div className="quote">{quote}</div>
-          <div className="quote-by">Tim Berani Bicara</div>
+          <div className="quote-by">Tim Selaras</div>
         </div>
         <div className="side-points">
           {points.map((point, i) => (

@@ -10,7 +10,7 @@ export default function Header({ riskLevel }) {
     <div className="chat-header">
       <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
         <button className="brand" onClick={() => navigate('/')}>
-          <img src={logo} alt="Berani Bicara" />
+          <img src={logo} alt="Selaras" />
         </button>
         <button
           onClick={() => navigate('/')}

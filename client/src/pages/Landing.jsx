@@ -22,7 +22,7 @@ export default function Landing() {
     <div className="bb-page">
       <div className="nav">
         <button className="brand" onClick={() => navigate('/')}>
-          <img src={logo} alt="Berani Bicara" />
+          <img src={logo} alt="Selaras" />
         </button>
         <div className="nav-links">
           <a onClick={() => scrollToSection('s-features')}>Cara kerja</a>
@@ -37,7 +37,7 @@ export default function Landing() {
           <div className="hero-eyebrow"><span className="dot"></span> Ruang aman, tanpa perlu masuk akun</div>
           <h1>Kamu tidak sendirian menghadapi ini.</h1>
           <p className="lead">
-            Berani Bicara adalah pendamping awal untuk siapa pun yang mengalami kekerasan berbasis
+            Selaras adalah pendamping awal untuk siapa pun yang mengalami kekerasan berbasis
             gender online. Cerita kamu didengar, langkahmu dijelaskan, tanpa menghakimi dan tanpa
             perlu identitas.
           </p>
@@ -63,7 +63,7 @@ export default function Landing() {
 
         <div className="hero-visual">
           {heroImage ? (
-            <img src={heroImage} alt="Berani Bicara" className="hero-image" />
+            <img src={heroImage} alt="Selaras" className="hero-image" />
           ) : (
             <>
               <div className="float-badge"><span className="d"></span> Tingkat risiko: rendah</div>
@@ -73,7 +73,7 @@ export default function Landing() {
                     <svg viewBox="0 0 24 24" fill="none"><path d="M4 5h16v10H8l-4 4V5z" fill="#fff" /></svg>
                   </div>
                   <div>
-                    <div className="bc-name">Berani Bicara</div>
+                    <div className="bc-name">Laras</div>
                     <div className="bc-sub">Pendamping awal</div>
                   </div>
                 </div>
@@ -92,7 +92,7 @@ export default function Landing() {
 
       <div className="section" id="s-features">
         <div className="section-head">
-          <div className="section-tag">Kenapa Berani Bicara</div>
+          <div className="section-tag">Kenapa Selaras</div>
           <h2>Didampingi dengan cara yang tepat, sejak pesan pertama</h2>
           <p className="sub">
             Dibangun khusus untuk menemani korban kekerasan berbasis gender online, dari pelecehan
@@ -128,7 +128,7 @@ export default function Landing() {
             <div className="step-num">1</div>
             <div>
               <h4>Ceritakan apa yang terjadi</h4>
-              <p>Tulis dengan kata-katamu sendiri, sesantai atau seringkas apapun. Berani Bicara akan menyesuaikan pertanyaan dengan situasimu.</p>
+              <p>Tulis dengan kata-katamu sendiri, sesantai atau seringkas apapun. Laras akan menyesuaikan pertanyaan dengan situasimu.</p>
             </div>
           </div>
           <div className="step-row">
@@ -155,7 +155,7 @@ export default function Landing() {
       </div>
 
       <footer>
-        <div className="brand"><img src={logo} style={{ height: 26 }} alt="Berani Bicara" /></div>
+        <div className="brand"><img src={logo} style={{ height: 26 }} alt="Selaras" /></div>
         <div className="foot-links">
           <a onClick={() => navigate('/admin/login')}>Masuk pendamping</a>
           <a onClick={() => navigate('/admin/register')}>Daftar pendamping</a>
