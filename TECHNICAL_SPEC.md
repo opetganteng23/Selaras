@@ -471,7 +471,7 @@ ADMIN_NAME=...
 
 ```bash
 # Di server, sekali di awal
-git clone https://github.com/Kiryzsuuu/BeraniBicara.git /home/ailolabs/apps/beranibicara
+git clone https://github.com/opetganteng23/Selaras.git /home/ailolabs/apps/beranibicara
 cd /home/ailolabs/apps/beranibicara
 npm install
 cd server && npm install && cd ..
