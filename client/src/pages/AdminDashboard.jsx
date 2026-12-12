@@ -5,9 +5,11 @@ import AiConfigTab from '../components/Admin/AiConfigTab';
 import KnowledgeTab from '../components/Admin/KnowledgeTab';
 import CasesTab from '../components/Admin/CasesTab';
 import HeroImageTab from '../components/Admin/HeroImageTab';
+import StatsTab from '../components/Admin/StatsTab';
 import { theme } from '../styles/theme';
 
 const TABS = [
+  { key: 'stats', label: 'Statistik', component: StatsTab, wide: true },
   { key: 'cases', label: 'Kasus', component: CasesTab },
   { key: 'users', label: 'Pengguna', component: UsersTab },
   { key: 'ai', label: 'Konfigurasi AI', component: AiConfigTab },
@@ -16,13 +18,14 @@ const TABS = [
 ];
 
 export default function AdminDashboard() {
-  const [activeTab, setActiveTab] = useState('cases');
-  const ActiveComponent = TABS.find((t) => t.key === activeTab)?.component;
+  const [activeTab, setActiveTab] = useState('stats');
+  const active = TABS.find((t) => t.key === activeTab);
+  const ActiveComponent = active?.component;
 
   return (
     <div style={{ minHeight: '100vh', background: theme.background }}>
       <AdminHeader />
-      <div style={{ maxWidth: 960, margin: '0 auto', padding: 24 }}>
+      <div className="admin-main" style={{ maxWidth: active?.wide ? 1240 : 960, margin: '0 auto' }}>
         <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
           {TABS.map((tab) => (
             <button
@@ -45,9 +48,13 @@ export default function AdminDashboard() {
           ))}
         </div>
 
-        <div style={{ background: '#ffffff', borderRadius: 14, padding: 24 }}>
-          {ActiveComponent && <ActiveComponent />}
-        </div>
+        {active?.wide ? (
+          ActiveComponent && <ActiveComponent />
+        ) : (
+          <div style={{ background: '#ffffff', borderRadius: 14, padding: 24 }}>
+            {ActiveComponent && <ActiveComponent />}
+          </div>
+        )}
       </div>
     </div>
   );
