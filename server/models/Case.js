@@ -13,6 +13,8 @@ const caseSchema = new mongoose.Schema({
   summary: String,
   conversationRef: String,
   notes: String,
+  statusChangedAt: Date,
+  closedAt: Date,
   assignedTo: { type: mongoose.Schema.Types.ObjectId, ref: 'AdminUser' },
 });
 

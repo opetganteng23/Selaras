@@ -1,5 +1,6 @@
 const Case = require('../models/Case');
 const Conversation = require('../models/Conversation');
+const { markSessionHandoff } = require('./stats.service');
 
 async function createCase(sessionId, summary) {
   const conversation = await Conversation.findOne({ sessionId });
@@ -22,6 +23,7 @@ async function createCase(sessionId, summary) {
   conversation.handoffRequested = true;
   conversation.caseId = newCase._id;
   await conversation.save();
+  await markSessionHandoff(sessionId).catch(() => {});
 
   return newCase;
 }

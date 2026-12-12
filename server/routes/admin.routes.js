@@ -12,6 +12,8 @@ const { requireAuth, requireRole } = require('../middleware/auth');
 const { sanitizeUser } = require('../services/auth.service');
 const { extractPdfText } = require('../services/pdf.service');
 const { chunkText } = require('../utils/chunkText');
+const { computeStats } = require('../services/stats.service');
+const { buildStatsXlsx, buildStatsPptx } = require('../services/statsExport.service');
 
 const KNOWLEDGE_CATEGORIES = ['kbgo_type', 'action_guide', 'platform_report', 'legal_info', 'emotional_support', 'evidence_guide', 'referral'];
 
@@ -70,13 +72,64 @@ router.patch('/cases/:id/status', [
   const errors = validationResult(req);
   if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
 
-  const updated = await Case.findByIdAndUpdate(
-    req.params.id,
-    { status: req.body.status },
-    { new: true }
-  );
+  const now = new Date();
+  const update = { status: req.body.status, statusChangedAt: now };
+  // closedAt drives the resolution-time statistics; reopening clears it.
+  update.closedAt = req.body.status === 'closed' ? now : null;
+  const updated = await Case.findByIdAndUpdate(req.params.id, update, { new: true });
   if (!updated) return res.status(404).json({ error: 'Kasus tidak ditemukan' });
   res.json(updated);
+});
+
+// Statistics (aggregate only)
+
+const statsValidators = [
+  query('from').optional().isISO8601({ strict: true }).isLength({ min: 10, max: 10 }),
+  query('to').optional().isISO8601({ strict: true }).isLength({ min: 10, max: 10 }),
+];
+
+function statsQuery(req) {
+  let { from, to } = req.query;
+  if (from && to && from > to) [from, to] = [to, from];
+  return { from, to };
+}
+
+router.get('/stats', statsValidators, async (req, res, next) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+  try {
+    res.json(await computeStats(statsQuery(req)));
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/stats/export.xlsx', statsValidators, async (req, res, next) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+  try {
+    const stats = await computeStats(statsQuery(req));
+    const buffer = await buildStatsXlsx(stats);
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="statistik-berani-bicara-${stats.range.from}-sd-${stats.range.to}.xlsx"`);
+    res.send(Buffer.from(buffer));
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/stats/export.pptx', statsValidators, async (req, res, next) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+  try {
+    const stats = await computeStats(statsQuery(req));
+    const buffer = await buildStatsPptx(stats);
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+    res.setHeader('Content-Disposition', `attachment; filename="executive-summary-berani-bicara-${stats.range.from}-sd-${stats.range.to}.pptx"`);
+    res.send(Buffer.from(buffer));
+  } catch (err) {
+    next(err);
+  }
 });
 
 // User management (CRUD)

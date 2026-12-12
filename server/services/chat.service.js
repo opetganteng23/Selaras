@@ -3,6 +3,7 @@ const { buildSystemPrompt } = require('../prompts/system.prompt');
 const Conversation = require('../models/Conversation');
 const AiConfig = require('../models/AiConfig');
 const { stripEmojiAndDashes } = require('../utils/sanitizeText');
+const { recordSessionStat } = require('./stats.service');
 
 function extractMeta(content) {
   const parts = content.split('---META---');
@@ -128,6 +129,7 @@ async function streamChatResponse(sessionId, userMessage, depth, res) {
   conversation.currentDepth = meta.suggestedDepth || depth;
   conversation.updatedAt = new Date();
   await conversation.save();
+  recordSessionStat(conversation).catch((err) => console.error('Stat record error:', err.message));
 
   res.write(`data: ${JSON.stringify({ type: 'meta', ...meta })}\n\n`);
   res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
