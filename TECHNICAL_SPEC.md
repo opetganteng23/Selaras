@@ -3,7 +3,7 @@
 
 **Versi:** 2.0.0
 **Tanggal:** 12 September 2026
-**Stack:** Node.js (Full-stack) . Groq API . MongoDB Atlas . PM2 . Caddy
+**Stack:** Node.js (Full-stack) . Anthropic Claude API . MongoDB Atlas . PM2 . Caddy
 
 ---
 
@@ -27,12 +27,12 @@ CADDY (reverse proxy, Docker, port 80/443)
 NODE.JS SERVER (Express, dijalankan via PM2, port 5008)
   Routes: /api/auth, /api/chat, /api/cases, /api/admin
   Middleware: helmet, cors, rate limit, express-validator, JWT auth
-  Service layer: chat (Groq streaming), auth (OTP + JWT), case, knowledge
+  Service layer: chat (Claude streaming), auth (OTP + JWT), case, knowledge
         |
    -----+---------------------+------------------
    |                          |                  |
    v                          v                  v
-Groq API (LLM)         MongoDB Atlas       SMTP (Gmail)
+Claude API (LLM)       MongoDB Atlas       SMTP (Gmail)
                         (conversations,     Kirim kode OTP
                          cases,             untuk login/register
                          knowledge_base,
@@ -43,7 +43,7 @@ Groq API (LLM)         MongoDB Atlas       SMTP (Gmail)
 ### 1.2 Pilihan Arsitektur
 
 - **Monorepo full-stack:** frontend dan backend dalam satu repository. Frontend dilayani oleh Express sebagai static files di production (`client/dist`).
-- **Groq API:** digunakan untuk inferensi LLM dengan latensi rendah. Model aktif dikonfigurasi lewat panel admin (default `openai/gpt-oss-120b`, dapat diganti sesuai model yang tersedia di akun Groq).
+- **Anthropic Claude API:** digunakan untuk inferensi LLM lewat `@anthropic-ai/sdk`. Model aktif dikonfigurasi lewat panel admin (default `claude-sonnet-5-5`). Fallback server-side aktif, jadi jika model menolak karena filter keamanan, API mencoba ulang di model cadangan dalam panggilan yang sama.
 - **MongoDB Atlas:** database cloud, satu cluster dengan beberapa collection.
 - **Autentikasi dua langkah:** setiap login dan pendaftaran akun admin/pendamping wajib melalui kode OTP yang dikirim ke email, selain kata sandi.
 - **Deployment tanpa Docker untuk aplikasi ini:** dijalankan langsung dengan PM2 di server, diposisikan di belakang Caddy sebagai reverse proxy bersama untuk banyak domain di server yang sama.
@@ -64,7 +64,7 @@ berani-bicara/
 │   ├── app.js                    # Express app setup, trust proxy, middleware
 │   ├── config/
 │   │   ├── db.js                 # Koneksi MongoDB
-│   │   ├── groq.js               # Groq client
+│   │   ├── anthropic.js          # Anthropic client
 │   │   └── mailer.js             # Nodemailer transport (SMTP)
 │   ├── routes/
 │   │   ├── auth.routes.js        # Register/login OTP, refresh, logout, me
@@ -72,7 +72,7 @@ berani-bicara/
 │   │   ├── case.routes.js        # POST /api/cases (handoff)
 │   │   └── admin.routes.js       # CRUD users, AI config, knowledge base, cases
 │   ├── services/
-│   │   ├── chat.service.js       # Groq interaction, prompt builder, streaming
+│   │   ├── chat.service.js       # Claude interaction, prompt builder, streaming
 │   │   ├── auth.service.js       # Alur register/login
 │   │   ├── otp.service.js        # Generate, kirim, verifikasi OTP
 │   │   ├── token.service.js      # Sign/verify JWT access & refresh token
@@ -239,7 +239,7 @@ Dikelola dari panel admin: tambah manual satu per satu, atau unggah massal lewat
 {
   _id: ObjectId,
   key: 'default',                // singleton
-  model: String,                 // nama model Groq aktif
+  model: String,                 // nama model Claude aktif
   temperature: Number,           // 0 sampai 1
   maxTokens: Number,             // 128 sampai 4096
   extraInstructions: String,     // disisipkan ke system prompt
@@ -367,13 +367,13 @@ Response: `{ "ticketNumber": "KBGO-20260912-0042", "status": "open", "message": 
 
 ### 6.2 Streaming dan Pemisahan Metadata
 
-Groq mengirim token beberapa karakter setiap potongan, sehingga marker `---META---` hampir selalu terpecah lintas potongan. `chat.service.js` menahan buffer ekor sepanjang marker dikurangi satu karakter sebelum mengirim setiap potongan ke klien, memastikan marker dan JSON metadata tidak pernah bocor ke teks yang tampil ke pengguna. Setelah metadata terdeteksi, sisa stream tidak lagi diteruskan sebagai teks, hanya dipakai untuk mem-parsing JSON.
+Claude mengirim token beberapa karakter setiap potongan, sehingga marker `---META---` hampir selalu terpecah lintas potongan. `chat.service.js` menahan buffer ekor sepanjang marker dikurangi satu karakter sebelum mengirim setiap potongan ke klien, memastikan marker dan JSON metadata tidak pernah bocor ke teks yang tampil ke pengguna. Setelah metadata terdeteksi, sisa stream tidak lagi diteruskan sebagai teks, hanya dipakai untuk mem-parsing JSON.
 
 Setiap token yang dikirim ke klien juga disaring lewat `stripEmojiAndDashes` sebagai jaring pengaman kedua di luar instruksi prompt.
 
 ### 6.3 Konfigurasi Model
 
-Model, temperature, dan maxTokens dibaca dari koleksi `ai_configs` (singleton, dibuat otomatis dengan nilai default saat pertama diakses) dan bisa diubah admin tanpa mengubah kode maupun deploy ulang. Fallback ke `process.env.GROQ_MODEL` lalu `openai/gpt-oss-120b` jika konfigurasi tidak tersedia.
+Model, effort, dan maxTokens dibaca dari koleksi `ai_configs` (singleton, dibuat otomatis dengan nilai default saat pertama diakses) dan bisa diubah admin tanpa mengubah kode maupun deploy ulang. Jika model yang tersimpan bukan model Claude (misalnya sisa konfigurasi Groq), dipakai `claude-sonnet-5-5`. Temperature tidak dipakai lagi karena Claude Sonnet 5.5 menolak nilai temperature non-default.
 
 ---
 
@@ -429,8 +429,8 @@ CLIENT_ORIGIN=https://beranibicara.ailabs.or.id
 MONGODB_URI=mongodb+srv://<user>:<pass>@<cluster>.mongodb.net/kbgo_chatbot
 MONGODB_DB_NAME=kbgo_chatbot
 
-GROQ_API_KEY=gsk_xxxxxxxxxxxxxxxxxxxx
-GROQ_MODEL=openai/gpt-oss-120b
+ANTHROPIC_API_KEY=sk-ant-xxxxxxxxxxxxxxxxxxxx
+ANTHROPIC_MODEL=claude-sonnet-5-5
 
 SESSION_SECRET=...
 SESSION_TTL=86400
@@ -525,7 +525,7 @@ Caddy otomatis mengurus permintaan sertifikat Let's Encrypt untuk domain baru sa
 {
   "dependencies": {
     "express": "^4.18.2",
-    "groq-sdk": "^0.7.0",
+    "@anthropic-ai/sdk": "^1.20.0",
     "mongoose": "^8.0.0",
     "express-session": "^1.17.3",
     "connect-mongo": "^5.1.0",

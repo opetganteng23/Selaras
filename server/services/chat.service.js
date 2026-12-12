@@ -1,4 +1,4 @@
-const groq = require('../config/groq');
+const anthropic = require('../config/anthropic');
 const { buildSystemPrompt } = require('../prompts/system.prompt');
 const Conversation = require('../models/Conversation');
 const AiConfig = require('../models/AiConfig');
@@ -33,31 +33,48 @@ async function streamChatResponse(sessionId, userMessage, depth, res) {
   const systemPrompt = buildSystemPrompt(depth) + (aiConfig.extraInstructions ? `\n${aiConfig.extraInstructions}` : '');
 
   const messages = [
-    { role: 'system', content: systemPrompt },
     ...historyMessages,
     { role: 'user', content: userMessage },
   ];
+
+  // Old configs saved from the Groq era hold a non-Claude model name, so fall back
+  // to the default Claude model in that case.
+  const configuredModel = aiConfig.model || process.env.ANTHROPIC_MODEL || '';
+  const model = configuredModel.startsWith('claude-') ? configuredModel : AiConfig.DEFAULT_MODEL;
+  const effort = AiConfig.EFFORT_LEVELS.includes(aiConfig.effort) ? aiConfig.effort : 'low';
+  const maxTokens = Math.max(aiConfig.maxTokens || 0, 1024);
 
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache');
   res.setHeader('Connection', 'keep-alive');
   res.flushHeaders();
 
-  const stream = await groq.chat.completions.create({
-    model: aiConfig.model || process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
+  const stream = anthropic.beta.messages.stream({
+    model,
+    max_tokens: maxTokens,
+    system: systemPrompt,
     messages,
-    max_tokens: aiConfig.maxTokens || 1024,
-    temperature: aiConfig.temperature ?? 0.4,
-    stream: true,
+    output_config: { effort },
+    // If a safety classifier declines, the API retries on a fallback model in the same call.
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
   });
+
+  // Yield only the visible answer text; thinking blocks are skipped.
+  async function* textTokens() {
+    for await (const event of stream) {
+      if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
+        yield event.delta.text;
+      }
+    }
+  }
 
   const META_MARKER = '---META---';
   let fullContent = '';
   let sentLength = 0;
   let metaStarted = false;
 
-  for await (const chunk of stream) {
-    const token = chunk.choices[0]?.delta?.content || '';
+  for await (const token of textTokens()) {
     if (!token) continue;
     fullContent += token;
     if (metaStarted) continue;

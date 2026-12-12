@@ -44,6 +44,11 @@ router.post('/', chatLimiter, [
     console.error('Chat error:', err);
     if (!res.headersSent) {
       res.status(500).json({ error: 'Terjadi kesalahan. Coba lagi.' });
+    } else if (!res.writableEnded) {
+      // The stream already started, so close it with a readable message instead of hanging.
+      res.write(`data: ${JSON.stringify({ type: 'token', content: ' Maaf, terjadi kesalahan. Coba kirim ulang pesanmu.' })}\n\n`);
+      res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
+      res.end();
     }
   }
 });

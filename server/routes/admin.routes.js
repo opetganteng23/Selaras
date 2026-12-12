@@ -164,8 +164,8 @@ router.get('/ai-config', async (req, res) => {
 
 router.put('/ai-config', [
   body('model').optional().trim().isLength({ min: 1, max: 100 }),
-  body('temperature').optional().isFloat({ min: 0, max: 1 }),
-  body('maxTokens').optional().isInt({ min: 128, max: 4096 }),
+  body('effort').optional().isIn(AiConfig.EFFORT_LEVELS),
+  body('maxTokens').optional().isInt({ min: 1024, max: 16000 }),
   body('extraInstructions').optional().trim().isLength({ max: 4000 }),
 ], async (req, res, next) => {
   const errors = validationResult(req);
@@ -174,7 +174,7 @@ router.put('/ai-config', [
   try {
     const config = await AiConfig.getConfig();
     if (req.body.model !== undefined) config.model = req.body.model;
-    if (req.body.temperature !== undefined) config.temperature = req.body.temperature;
+    if (req.body.effort !== undefined) config.effort = req.body.effort;
     if (req.body.maxTokens !== undefined) config.maxTokens = req.body.maxTokens;
     if (req.body.extraInstructions !== undefined) config.extraInstructions = req.body.extraInstructions;
     config.updatedAt = new Date();

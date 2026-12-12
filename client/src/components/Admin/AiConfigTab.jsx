@@ -26,7 +26,7 @@ export default function AiConfigTab() {
         method: 'PUT',
         body: JSON.stringify({
           model: config.model,
-          temperature: Number(config.temperature),
+          effort: config.effort,
           maxTokens: Number(config.maxTokens),
           extraInstructions: config.extraInstructions,
         }),
@@ -48,7 +48,7 @@ export default function AiConfigTab() {
       <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0 }}>Konfigurasi Model AI</h2>
 
       <label style={labelStyle}>
-        Model Groq
+        Model Claude
         <input
           value={config.model}
           onChange={(e) => setConfig({ ...config, model: e.target.value })}
@@ -57,24 +57,24 @@ export default function AiConfigTab() {
       </label>
 
       <label style={labelStyle}>
-        Temperature, 0 sampai 1
-        <input
-          type="number"
-          step="0.1"
-          min="0"
-          max="1"
-          value={config.temperature}
-          onChange={(e) => setConfig({ ...config, temperature: e.target.value })}
+        Effort, seberapa dalam model berpikir sebelum menjawab
+        <select
+          value={config.effort || 'low'}
+          onChange={(e) => setConfig({ ...config, effort: e.target.value })}
           style={fieldStyle}
-        />
+        >
+          <option value="low">low, paling cepat dan hemat (disarankan untuk chat)</option>
+          <option value="medium">medium</option>
+          <option value="high">high, paling teliti tapi lebih lambat</option>
+        </select>
       </label>
 
       <label style={labelStyle}>
         Maksimal token
         <input
           type="number"
-          min="128"
-          max="4096"
+          min="1024"
+          max="16000"
           value={config.maxTokens}
           onChange={(e) => setConfig({ ...config, maxTokens: e.target.value })}
           style={fieldStyle}
