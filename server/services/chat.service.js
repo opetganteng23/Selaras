@@ -4,6 +4,7 @@ const Conversation = require('../models/Conversation');
 const AiConfig = require('../models/AiConfig');
 const { stripEmojiAndDashes } = require('../utils/sanitizeText');
 const { recordSessionStat } = require('./stats.service');
+const { retrieveKnowledge, formatKnowledgeBlock } = require('./knowledge.service');
 
 function extractMeta(content) {
   const parts = content.split('---META---');
@@ -31,7 +32,22 @@ async function streamChatResponse(sessionId, userMessage, depth, res) {
   }));
 
   const aiConfig = await AiConfig.getConfig();
-  const systemPrompt = buildSystemPrompt(depth) + (aiConfig.extraInstructions ? `\n${aiConfig.extraInstructions}` : '');
+  const basePrompt = buildSystemPrompt(depth) + (aiConfig.extraInstructions ? `\n${aiConfig.extraInstructions}` : '');
+
+  // Pull the most relevant admin-curated knowledge into this turn's prompt.
+  let knowledgeBlock = '';
+  try {
+    const lastUserTurns = conversation.messages.filter((m) => m.role === 'user').slice(-2).map((m) => m.content);
+    const query = [...lastUserTurns, userMessage, userMessage].join('\n');
+    const entries = await retrieveKnowledge(query, {
+      kbgoTypes: conversation.kbgoTypes,
+      riskLevel: conversation.riskLevel,
+    });
+    knowledgeBlock = formatKnowledgeBlock(entries);
+  } catch (err) {
+    console.error('Knowledge retrieval error:', err.message);
+  }
+  const systemPrompt = basePrompt + knowledgeBlock;
 
   const messages = [
     ...historyMessages,

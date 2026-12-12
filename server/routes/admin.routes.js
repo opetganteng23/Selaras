@@ -14,6 +14,7 @@ const { extractPdfText } = require('../services/pdf.service');
 const { chunkText } = require('../utils/chunkText');
 const { computeStats } = require('../services/stats.service');
 const { buildStatsXlsx, buildStatsPptx } = require('../services/statsExport.service');
+const { invalidateKnowledgeCache } = require('../services/knowledge.service');
 
 const KNOWLEDGE_CATEGORIES = ['kbgo_type', 'action_guide', 'platform_report', 'legal_info', 'emotional_support', 'evidence_guide', 'referral'];
 
@@ -241,6 +242,12 @@ router.put('/ai-config', [
 });
 
 // Knowledge base (RAG) management
+
+// Any change to the knowledge base refreshes the cached search index used by chat.
+router.use('/knowledge', (req, res, next) => {
+  if (req.method !== 'GET') res.on('finish', () => { if (res.statusCode < 400) invalidateKnowledgeCache(); });
+  next();
+});
 
 router.get('/knowledge', async (req, res) => {
   const { category } = req.query;
