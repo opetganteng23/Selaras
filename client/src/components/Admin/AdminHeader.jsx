@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../../store/authStore';
-import { theme } from '../../styles/theme';
-import logo from '../../assets/logo.png';
+import logoMark from '../../assets/logo-mark.png';
+import { SITE_NAME } from '../../config/brand';
 
 export default function AdminHeader() {
   const navigate = useNavigate();
@@ -13,40 +13,14 @@ export default function AdminHeader() {
   };
 
   return (
-    <div
-      style={{
-        padding: '14px 24px',
-        background: theme.primary,
-        color: '#ffffff',
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        flexWrap: 'wrap',
-        gap: 12,
-      }}
-    >
+    <div className="admin-header">
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <img src={logo} alt="Selaras" style={{ height: 26, width: 'auto' }} />
-        <span style={{ fontSize: 13, opacity: 0.9 }}>Panel Admin</span>
+        <div className="brand"><img src={logoMark} alt="" /><span>{SITE_NAME}</span></div>
+        <span className="tag">Panel Admin</span>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-        <span style={{ fontSize: 13 }}>{user?.name}</span>
-        <button
-          onClick={handleLogout}
-          style={{
-            background: 'rgba(255,255,255,0.15)',
-            color: '#ffffff',
-            border: '1px solid rgba(255,255,255,0.4)',
-            borderRadius: 8,
-            padding: '6px 14px',
-            fontSize: 13,
-            cursor: 'pointer',
-            fontFamily: 'inherit',
-            fontWeight: 500,
-          }}
-        >
-          Keluar
-        </button>
+        <span className="user">{user?.name}</span>
+        <button className="logout" onClick={handleLogout}>Keluar</button>
       </div>
     </div>
   );

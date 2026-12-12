@@ -1,5 +1,5 @@
 # Master Technical Specification
-## Selaras, Chatbot Pendamping KBGO
+## Berani Bicara, Chatbot Pendamping KBGO (Silaras)
 
 **Versi:** 2.0.0
 **Tanggal:** 12 September 2026
@@ -400,7 +400,7 @@ Model, effort, dan maxTokens dibaca dari koleksi `ai_configs` (singleton, dibuat
 ### 7.4 Desain
 
 - Font: Poppins (Google Fonts), diterapkan global.
-- Warna dasar: off-white (`#faf9f6`), aksen teal (`#1aa7c4`) diambil dari logo Selaras, didefinisikan sebagai token di `styles/theme.js`.
+- Warna dasar: cloud white (`#f7f8fc`), aksen ungu (`#5e2a86`, `#b06fe0`) diambil dari logo Berani Bicara, didefinisikan sebagai token CSS di `styles/global.css` dan `styles/theme.js`. Font: Fredoka untuk judul, Nunito untuk teks. Nama situs dan nama AI ada di `client/src/config/brand.js`.
 - Tanpa emoji atau ikon grafis, tanpa tanda hubung panjang, di seluruh salinan UI.
 - Tombol Keluar Cepat pada header menghapus local storage dan mengalihkan ke halaman pencarian netral.
 
@@ -441,7 +441,7 @@ SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
 SMTP_USER=...
 SMTP_PASS=...
-SMTP_FROM_NAME=Selaras
+SMTP_FROM_NAME=Berani Bicara
 
 JWT_SECRET=...
 JWT_EXPIRES_IN=15m

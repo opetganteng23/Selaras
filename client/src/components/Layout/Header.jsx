@@ -1,34 +1,23 @@
 import { useNavigate } from 'react-router-dom';
 import { quickExit } from '../../utils/quickExit';
 import RiskBadge from '../UI/RiskBadge';
-import logo from '../../assets/logo.png';
+import logoMark from '../../assets/logo-mark.png';
+import { SITE_NAME } from '../../config/brand';
 
 export default function Header({ riskLevel }) {
   const navigate = useNavigate();
 
   return (
     <div className="chat-header">
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-        <button className="brand" onClick={() => navigate('/')}>
-          <img src={logo} alt="Selaras" />
+      <div className="chat-header-left">
+        <button className="brand" onClick={() => navigate('/')} aria-label={`${SITE_NAME}, kembali ke beranda`}>
+          <img src={logoMark} alt="" />
         </button>
-        <button
-          onClick={() => navigate('/')}
-          style={{
-            background: 'none',
-            border: 'none',
-            color: 'var(--ink-soft)',
-            fontSize: 13,
-            fontWeight: 500,
-            cursor: 'pointer',
-            fontFamily: 'inherit',
-            padding: 0,
-          }}
-        >
+        <button className="home-link" onClick={() => navigate('/')}>
           Kembali ke beranda
         </button>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+      <div className="chat-header-right">
         <RiskBadge level={riskLevel} />
         <button className="quick-exit" onClick={quickExit}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none">

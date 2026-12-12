@@ -1,7 +1,7 @@
 const transporter = require('../config/mailer');
 
 async function sendOtpEmail(email, code, purpose) {
-  const fromName = process.env.SMTP_FROM_NAME || 'Selaras';
+  const fromName = process.env.SMTP_FROM_NAME || 'Berani Bicara';
   const subject = purpose === 'register'
     ? 'Kode verifikasi pendaftaran akun'
     : 'Kode verifikasi masuk akun';

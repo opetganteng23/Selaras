@@ -1,4 +1,5 @@
 import logo from '../../assets/logo.png';
+import { SITE_NAME } from '../../config/brand';
 
 const CHECK_ICON = (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
@@ -10,10 +11,10 @@ export default function AuthShell({ quote, points, children }) {
   return (
     <div className="auth-wrap">
       <div className="auth-side">
-        <div className="brand"><img src={logo} alt="Selaras" /></div>
+        <div className="brand"><img src={logo} alt={SITE_NAME} /></div>
         <div>
           <div className="quote">{quote}</div>
-          <div className="quote-by">Tim Selaras</div>
+          <div className="quote-by">Tim {SITE_NAME}</div>
         </div>
         <div className="side-points">
           {points.map((point, i) => (

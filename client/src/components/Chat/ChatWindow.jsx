@@ -8,6 +8,9 @@ import TypingIndicator from '../UI/TypingIndicator';
 import ConsentModal from '../Handoff/ConsentModal';
 import CaseSummary from '../Handoff/CaseSummary';
 import { submitCase } from '../../services/api';
+import BgBlobs from '../UI/BgBlobs';
+import logoMark from '../../assets/logo-mark.png';
+import { AI_NAME } from '../../config/brand';
 
 const HANDOFF_TRIGGER = 'Hubungi pendamping';
 
@@ -61,15 +64,26 @@ export default function ChatWindow() {
 
   return (
     <div className="chat-shell">
+      <BgBlobs />
       <Header riskLevel={riskLevel} />
 
       <div className="chat-body">
         <div className="chat-thread">
           {messages.length === 0 && (
-            <div className="thread-msg bot">
-              Halo, kamu berada di ruang yang aman. Aku di sini untuk mendengarkan, bukan untuk
-              menghakimi. Ceritakan saja apa yang sedang kamu alami, sesantai yang kamu mau.
-            </div>
+            <>
+              <div className="chat-intro">
+                <img src={logoMark} alt="" />
+                <h2>Halo, aku {AI_NAME}</h2>
+                <p>Pendamping awal yang siap mendengarkan, kapan pun kamu siap.</p>
+              </div>
+              <div className="msg-row bot">
+                <div className="msg-avatar"><img src={logoMark} alt="" /></div>
+                <div className="thread-msg bot">
+                  Kamu berada di ruang yang aman. Aku di sini untuk mendengarkan, bukan untuk
+                  menghakimi. Ceritakan saja apa yang sedang kamu alami, sesantai yang kamu mau.
+                </div>
+              </div>
+            </>
           )}
           {messages.map((msg, i) => (
             <MessageBubble key={i} message={msg} />

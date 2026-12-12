@@ -15,11 +15,11 @@ const RISK_COLORS = {
 export default function RiskBadge({ level }) {
   const known = level && RISK_LABELS[level];
   const label = known ? RISK_LABELS[level] : 'Ruang aman untuk bercerita';
-  const color = known ? RISK_COLORS[level] : { bg: '#eef8f1', border: '#d5eedd', text: 'var(--risk-low)' };
+  const color = known ? RISK_COLORS[level] : { bg: '#f1e7fd', border: '#e6d2fb', text: 'var(--brand-700)' };
 
   return (
-    <div className="risk-pill" style={{ background: color.bg, borderColor: color.border, color: color.text }}>
-      <span className="d" style={{ background: color.text }}></span> {label}
+    <div className="risk-pill" style={{ background: color.bg, borderColor: color.border, color: color.text }} title={label}>
+      <span className="d" style={{ background: color.text }}></span> <span className="label">{label}</span>
     </div>
   );
 }
