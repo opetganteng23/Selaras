@@ -108,55 +108,97 @@ export default function Landing() {
       </header>
 
       <section className="section" id="s-features">
-        <div className="section-head reveal">
+        <div className="section-head center reveal">
           <div className="section-tag">Kenapa {SITE_NAME}</div>
-          <h2>Didampingi dengan cara yang tepat, sejak pesan pertama</h2>
+          <h2>Didampingi dengan cara yang tepat, <span className="hl-text">sejak pesan pertama</span></h2>
           <p className="sub">
             Dibuat khusus untuk menemani korban kekerasan berbasis gender online, dari pelecehan
             online hingga penyebaran konten tanpa persetujuan.
           </p>
         </div>
-        <div className="grid-3">
-          <div className="feat-card reveal d1">
-            <div className="feat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 21s-7-4.35-9.5-9C.5 7.8 3 4 6.5 4c2 0 3.4 1.1 4 2.2C11.1 5.1 12.5 4 14.5 4 18 4 20.5 7.8 21.5 12 19 16.65 12 21 12 21z" stroke={ICON_STROKE} strokeWidth="1.7" /></svg></div>
+
+        <div className="bento">
+          <article className="bento-card hero-card reveal d1">
+            <div className="bento-glow" aria-hidden="true" />
+            <div className="bento-badge">Prinsip utama</div>
             <h3>Tanpa menghakimi</h3>
             <p>Setiap cerita didengar apa adanya. Tidak ada pertanyaan yang menyalahkan, tidak ada asumsi tentang kesalahanmu.</p>
-          </div>
-          <div className="feat-card reveal d2">
-            <div className="feat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 3l8 4v5c0 5-3.4 8.5-8 9-4.6-.5-8-4-8-9V7l8-4z" stroke={ICON_STROKE} strokeWidth="1.7" /></svg></div>
+            <div className="bento-chat" aria-hidden="true">
+              <div className="bc-line user">Aku malu, ini salahku ya?</div>
+              <div className="bc-line bot"><img src={logoMark} alt="" />Bukan. Yang terjadi padamu bukan salahmu.</div>
+            </div>
+            <img src={logoMark} alt="" className="bento-mascot" aria-hidden="true" />
+          </article>
+
+          <article className="bento-card reveal d2">
+            <div className="icon-tile tile-violet">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M12 3l8 4v5c0 5-3.4 8.5-8 9-4.6-.5-8-4-8-9V7l8-4z" fill="rgba(255,255,255,.25)" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" /><path d="M9 12l2 2 4-4" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </div>
             <h3>Identitas terlindungi</h3>
-            <p>Kamu bisa cerita tanpa nama, tanpa akun. Data sensitif tidak pernah diminta dalam percakapan.</p>
-          </div>
-          <div className="feat-card reveal d3">
-            <div className="feat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M9 12l2 2 4-4M21 12c0 5-3.4 8.7-9 9-5.6-.3-9-4-9-9s3.4-8.7 9-9c5.6.3 9 4 9 9z" stroke={ICON_STROKE} strokeWidth="1.7" /></svg></div>
+            <p>Cerita tanpa nama, tanpa akun. Data sensitif tidak pernah diminta dalam percakapan.</p>
+            <div className="pill-row">
+              <span className="mini-pill">Tanpa akun</span>
+              <span className="mini-pill">Tanpa nama</span>
+              <span className="mini-pill">Keluar cepat</span>
+            </div>
+          </article>
+
+          <article className="bento-card reveal d3">
+            <div className="icon-tile tile-lilac">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M4 19V5M4 5h11l-1.5 3.5L15 12H4" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" fill="rgba(255,255,255,.25)" /><circle cx="18.5" cy="17.5" r="2.5" stroke="#fff" strokeWidth="1.8" /></svg>
+            </div>
             <h3>Langkah yang jelas</h3>
-            <p>Dari cara mengumpulkan bukti, melapor ke platform, hingga tersambung ke pendamping manusia bila kamu setuju.</p>
-          </div>
+            <p>Dari cara menyimpan bukti, melapor ke platform, hingga tersambung ke pendamping manusia bila kamu setuju.</p>
+            <ul className="check-list">
+              <li>Simpan bukti dengan aman</li>
+              <li>Laporkan ke platform</li>
+              <li>Hubungi pendamping</li>
+            </ul>
+          </article>
         </div>
       </section>
 
-      <section className="section" id="s-guide">
-        <div className="section-head reveal">
+      <section className="section steps-section" id="s-guide">
+        <div className="section-head center reveal">
           <div className="section-tag">Cara kerja</div>
-          <h2>Tiga langkah sederhana untuk mulai bicara</h2>
+          <h2>Tiga langkah sederhana untuk <span className="hl-text">mulai bicara</span></h2>
+          <p className="sub">Tidak ada formulir panjang. Kamu yang menentukan seberapa jauh ingin melangkah.</p>
         </div>
-        <div className="steps">
-          <div className="step-row reveal d1">
-            <div className="step-num">1</div>
-            <h4>Ceritakan apa yang terjadi</h4>
-            <p>Tulis dengan kata-katamu sendiri, sesantai atau seringkas apa pun. {AI_NAME} akan menyesuaikan pertanyaan dengan situasimu.</p>
-          </div>
-          <div className="step-row reveal d2">
-            <div className="step-num">2</div>
-            <h4>Dapatkan penjelasan dan pilihan langkah</h4>
-            <p>Kamu diberi pilihan langkah konkret sesuai jenis kekerasan dan tingkat risikonya, bukan jawaban umum yang sama untuk semua orang.</p>
-          </div>
-          <div className="step-row reveal d3">
-            <div className="step-num">3</div>
-            <h4>Lanjut sendiri atau tersambung ke pendamping</h4>
-            <p>Jika butuh bantuan lebih lanjut, kasusmu bisa diteruskan ke pendamping manusia, dengan persetujuanmu terlebih dahulu.</p>
-          </div>
-        </div>
+
+        <ol className="stepper reveal">
+          <li className="step reveal d1">
+            <div className="step-node"><span>1</span></div>
+            <div className="step-card">
+              <h4>Ceritakan apa yang terjadi</h4>
+              <p>Tulis dengan kata-katamu sendiri, sesantai atau seringkas apa pun. {AI_NAME} menyesuaikan pertanyaan dengan situasimu.</p>
+              <div className="step-preview" aria-hidden="true">
+                <div className="fake-input">Aku mau cerita soal akun palsu<span className="caret" /></div>
+              </div>
+            </div>
+          </li>
+          <li className="step reveal d2">
+            <div className="step-node"><span>2</span></div>
+            <div className="step-card">
+              <h4>Dapatkan penjelasan dan pilihan langkah</h4>
+              <p>Pilihan langkah konkret sesuai jenis kekerasan dan tingkat risikonya, bukan jawaban umum yang sama untuk semua orang.</p>
+              <div className="step-preview" aria-hidden="true">
+                <span className="mini-chip">Amankan akun</span>
+                <span className="mini-chip">Simpan bukti</span>
+                <span className="mini-chip">Lapor</span>
+              </div>
+            </div>
+          </li>
+          <li className="step reveal d3">
+            <div className="step-node"><span>3</span></div>
+            <div className="step-card">
+              <h4>Lanjut sendiri atau tersambung ke pendamping</h4>
+              <p>Jika butuh bantuan lebih lanjut, kasusmu bisa diteruskan ke pendamping manusia, dengan persetujuanmu terlebih dahulu.</p>
+              <div className="step-preview" aria-hidden="true">
+                <div className="consent"><span className="toggle"><span /></span>Aku setuju diteruskan ke pendamping</div>
+              </div>
+            </div>
+          </li>
+        </ol>
       </section>
 
       <div className="cta-band reveal">
