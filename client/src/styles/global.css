@@ -379,10 +379,10 @@ footer .exit-link{font-size:14px; color:var(--ink-soft); text-decoration:underli
 }
 .risk-pill .d{width:8px;height:8px;border-radius:50%;}
 .quick-exit{
-  background:#fde9e3; color:#a8431c; border:1px solid #f6cdbd; font-weight:800; font-size:13.5px;
+  background:#b5471c; color:#fff; border:1px solid #b5471c; box-shadow:0 8px 18px -10px rgba(181,71,28,.7); font-weight:800; font-size:13.5px;
   padding:9px 16px; border-radius:999px; cursor:pointer; display:flex; align-items:center; gap:7px; white-space:nowrap; transition:transform .2s var(--ease-spring);
 }
-.quick-exit:hover{transform:translateY(-1px);}
+.quick-exit:hover{transform:translateY(-1px); background:#9a3a14; border-color:#9a3a14;}
 .chat-body{flex:1; overflow-y:auto; padding:24px 5vw; display:flex; justify-content:center; scroll-behavior:smooth;}
 .chat-thread{width:100%; max-width:720px; display:flex; flex-direction:column;}
 .chat-intro{display:flex; flex-direction:column; align-items:center; text-align:center; margin:8px 0 22px; animation:fadein .6s var(--ease-out);}
@@ -652,10 +652,10 @@ footer .exit-link{font-size:14px; color:var(--ink-soft); text-decoration:underli
 
 .nav-actions{display:flex; align-items:center; gap:10px;}
 .nav-exit{
-  background:#fde9e3; color:#a8431c; border:1px solid #f6cdbd; font-weight:800; font-size:14px;
+  background:#b5471c; color:#fff; border:1px solid #b5471c; font-weight:800; font-size:14px; box-shadow:0 8px 18px -10px rgba(181,71,28,.7);
   padding:10px 16px; border-radius:999px; cursor:pointer; white-space:nowrap; min-height:44px;
 }
-.nav-exit:hover{background:#fbdcd1;}
+.nav-exit:hover{background:#9a3a14; border-color:#9a3a14;}
 .a11y-btn{
   width:44px; height:44px; flex:none; border-radius:50%; border:1.5px solid var(--brand-200); background:var(--paper);
   color:var(--brand-700); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; transition:background .15s, border-color .15s;
@@ -734,7 +734,7 @@ html.a11y-contrast .thread-msg.bot, html.a11y-contrast .bento-card, html.a11y-co
 html.a11y-contrast .thread-msg.user{background:var(--brand-900);}
 html.a11y-contrast .qopt{border-width:2px; color:var(--brand-900);}
 html.a11y-contrast .disclaimer, html.a11y-contrast .chat-intro p{color:var(--ink);}
-html.a11y-contrast .quick-exit, html.a11y-contrast .nav-exit{background:#fff; color:#8a2f0c; border:2px solid #8a2f0c;}
+html.a11y-contrast .quick-exit, html.a11y-contrast .nav-exit{background:#8a2f0c; color:#fff; border:2px solid #120a18;}
 html.a11y-contrast :focus-visible{outline:3px solid #120a18; outline-offset:3px;}
 html.a11y-contrast .chat-header, html.a11y-contrast .nav{background:#fff; border-bottom:2px solid var(--brand-800);}
 
