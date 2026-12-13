@@ -8,6 +8,9 @@ export default function AiConfigTab() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [apiKey, setApiKey] = useState('');
+  const [testing, setTesting] = useState(false);
+  const [testResults, setTestResults] = useState(null);
 
   useEffect(() => {
     adminJson('/api/admin/ai-config')
@@ -29,9 +32,11 @@ export default function AiConfigTab() {
           effort: config.effort,
           maxTokens: Number(config.maxTokens),
           extraInstructions: config.extraInstructions,
+          ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}),
         }),
       });
       setConfig(data.config);
+      setApiKey('');
       setSuccess('Konfigurasi berhasil disimpan');
     } catch (err) {
       setError(err.message);
@@ -40,12 +45,68 @@ export default function AiConfigTab() {
     }
   };
 
+  const handleClearKey = async () => {
+    if (!window.confirm('Hapus API key dari panel? Chatbot akan memakai key dari .env server.')) return;
+    setError(''); setSuccess('');
+    try {
+      const data = await adminJson('/api/admin/ai-config', { method: 'PUT', body: JSON.stringify({ clearApiKey: true }) });
+      setConfig(data.config);
+      setSuccess('API key panel dihapus');
+    } catch (err) { setError(err.message); }
+  };
+
+  const handleTestKey = async () => {
+    setTesting(true); setTestResults(null); setError('');
+    try {
+      const data = await adminJson('/api/admin/ai-config/test-key', {
+        method: 'POST',
+        body: JSON.stringify(apiKey.trim() ? { apiKey: apiKey.trim() } : {}),
+      });
+      setTestResults(data.results);
+    } catch (err) { setError(err.message); } finally { setTesting(false); }
+  };
+
+  const sourceLabel = { admin: 'Key dari panel', env: 'Key dari .env server', input: 'Key yang diketik', none: 'Tidak ada key' };
+
   if (loading) return <p style={{ fontSize: 13, color: theme.textMuted }}>Memuat...</p>;
   if (!config) return null;
 
   return (
     <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 520 }}>
       <h2 style={{ fontSize: 14, fontWeight: 600, margin: 0 }}>Konfigurasi Model AI</h2>
+
+      <div style={{ ...labelStyle, gap: 8, padding: 12, border: '1px solid #d9d7cf', borderRadius: 8 }}>
+        <strong style={{ color: theme.text }}>API key Anthropic</strong>
+        <span>
+          Panel: {config.apiKeySet ? `tersimpan (…${config.apiKeyHint})` : 'belum diisi'} | .env server: {config.envKeySet ? `ada (…${config.envKeyHint})` : 'belum diisi'}
+        </span>
+        <span style={{ fontWeight: 400 }}>
+          Key panel dipakai lebih dulu. Jika gagal (saldo habis atau tidak valid), otomatis memakai key .env.
+        </span>
+        <input
+          type="password"
+          autoComplete="off"
+          value={apiKey}
+          onChange={(e) => setApiKey(e.target.value)}
+          placeholder="Tempel key baru (sk-ant-...) lalu klik Simpan"
+          style={fieldStyle}
+        />
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" onClick={handleTestKey} disabled={testing} style={{ ...buttonStyle, background: '#fff', color: theme.primary, border: `1px solid ${theme.primary}` }}>
+            {testing ? 'Menguji...' : apiKey.trim() ? 'Tes key yang diketik' : 'Tes key aktif'}
+          </button>
+          {config.apiKeySet && (
+            <button type="button" onClick={handleClearKey} style={{ ...buttonStyle, background: '#fff', color: '#991b1b', border: '1px solid #991b1b' }}>
+              Hapus key panel
+            </button>
+          )}
+        </div>
+        {testResults && testResults.map((r, i) => (
+          <span key={i} style={{ color: r.ok ? '#166534' : '#991b1b', fontWeight: 500 }}>
+            {sourceLabel[r.source] || r.source}: {r.ok ? 'valid' : r.message}
+          </span>
+        ))}
+      </div>
 
       <label style={labelStyle}>
         Model Claude

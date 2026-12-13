@@ -9,8 +9,23 @@ const aiConfigSchema = new mongoose.Schema({
   effort: { type: String, enum: EFFORT_LEVELS, default: 'low' },
   maxTokens: { type: Number, default: 4096, min: 1024, max: 16000 },
   extraInstructions: { type: String, default: '' },
+  apiKeyEnc: { type: String, default: '' },
+  apiKeyHint: { type: String, default: '' },
+  apiKeyUpdatedAt: { type: Date },
   updatedAt: { type: Date, default: Date.now },
   updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'AdminUser' },
+});
+
+// Never expose the stored key; report only whether one is set and its last 4 characters.
+aiConfigSchema.set('toJSON', {
+  transform(doc, ret) {
+    ret.apiKeySet = Boolean(ret.apiKeyEnc);
+    delete ret.apiKeyEnc;
+    const envKey = (process.env.ANTHROPIC_API_KEY || '').trim();
+    ret.envKeySet = Boolean(envKey);
+    ret.envKeyHint = envKey ? envKey.slice(-4) : '';
+    return ret;
+  },
 });
 
 async function getConfig() {

@@ -6,6 +6,8 @@ const { body, query, param, validationResult } = require('express-validator');
 const Case = require('../models/Case');
 const AdminUser = require('../models/AdminUser');
 const AiConfig = require('../models/AiConfig');
+const { encrypt } = require('../utils/secretBox');
+const { clientFor, getClients } = require('../config/anthropic');
 const KnowledgeEntry = require('../models/KnowledgeEntry');
 const SiteConfig = require('../models/SiteConfig');
 const { requireAuth, requireRole } = require('../middleware/auth');
@@ -221,6 +223,8 @@ router.put('/ai-config', [
   body('effort').optional().isIn(AiConfig.EFFORT_LEVELS),
   body('maxTokens').optional().isInt({ min: 1024, max: 16000 }),
   body('extraInstructions').optional().trim().isLength({ max: 4000 }),
+  body('apiKey').optional().trim().matches(/^sk-ant-[A-Za-z0-9_-]{20,300}$/).withMessage('Format API key tidak valid'),
+  body('clearApiKey').optional().isBoolean(),
 ], async (req, res, next) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
@@ -231,6 +235,15 @@ router.put('/ai-config', [
     if (req.body.effort !== undefined) config.effort = req.body.effort;
     if (req.body.maxTokens !== undefined) config.maxTokens = req.body.maxTokens;
     if (req.body.extraInstructions !== undefined) config.extraInstructions = req.body.extraInstructions;
+    if (req.body.clearApiKey) {
+      config.apiKeyEnc = '';
+      config.apiKeyHint = '';
+      config.apiKeyUpdatedAt = new Date();
+    } else if (req.body.apiKey) {
+      config.apiKeyEnc = encrypt(req.body.apiKey);
+      config.apiKeyHint = req.body.apiKey.slice(-4);
+      config.apiKeyUpdatedAt = new Date();
+    }
     config.updatedAt = new Date();
     config.updatedBy = req.user._id;
     await config.save();
@@ -238,6 +251,33 @@ router.put('/ai-config', [
     res.json({ config });
   } catch (err) {
     next(err);
+  }
+});
+
+// Checks a key with a tiny request. Tests the key in the body, or the stored/env keys if none is given.
+router.post('/ai-config/test-key', [
+  body('apiKey').optional({ checkFalsy: true }).trim().matches(/^sk-ant-[A-Za-z0-9_-]{20,300}$/),
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ error: 'Format API key tidak valid' });
+  try {
+    const config = await AiConfig.getConfig();
+    const targets = req.body.apiKey
+      ? [{ source: 'input', client: clientFor(req.body.apiKey) }]
+      : getClients(config);
+    if (!targets.length) return res.json({ results: [{ source: 'none', ok: false, message: 'Belum ada API key' }] });
+    const results = [];
+    for (const t of targets) {
+      try {
+        await t.client.messages.create({ model: 'claude-haiku-5-5', max_tokens: 8, messages: [{ role: 'user', content: 'ping' }] });
+        results.push({ source: t.source, ok: true, message: 'Key valid' });
+      } catch (err) {
+        results.push({ source: t.source, ok: false, message: err.apiMessage || err.message });
+      }
+    }
+    res.json({ results });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
 });
 

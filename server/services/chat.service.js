@@ -1,4 +1,4 @@
-const anthropic = require('../config/anthropic');
+const { getClients, isKeyProblem } = require('../config/anthropic');
 const { buildSystemPrompt } = require('../prompts/system.prompt');
 const Conversation = require('../models/Conversation');
 const AiConfig = require('../models/AiConfig');
@@ -66,7 +66,7 @@ async function streamChatResponse(sessionId, userMessage, depth, res) {
   res.setHeader('Connection', 'keep-alive');
   res.flushHeaders();
 
-  const stream = anthropic.beta.messages.stream({
+  const request = {
     model,
     max_tokens: maxTokens,
     system: systemPrompt,
@@ -75,13 +75,27 @@ async function streamChatResponse(sessionId, userMessage, depth, res) {
     // If a safety classifier declines, the API retries on a fallback model in the same call.
     betas: ['server-side-fallback-2026-07-01'],
     fallbacks: 'default',
-  });
+  };
 
-  // Yield only the visible answer text; thinking blocks are skipped.
+  // Yield only the visible answer text; thinking blocks are skipped. If a key fails
+  // before any output (invalid or out of credit), retry with the next available key.
   async function* textTokens() {
-    for await (const event of stream) {
-      if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
-        yield event.delta.text;
+    const candidates = getClients(aiConfig);
+    if (!candidates.length) throw new Error('API key belum dikonfigurasi');
+    for (let i = 0; i < candidates.length; i++) {
+      let started = false;
+      try {
+        const stream = candidates[i].client.beta.messages.stream(request);
+        for await (const event of stream) {
+          if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
+            started = true;
+            yield event.delta.text;
+          }
+        }
+        return;
+      } catch (err) {
+        if (started || i === candidates.length - 1 || !isKeyProblem(err)) throw err;
+        console.error(`AI key (${candidates[i].source}) gagal, mencoba key berikutnya:`, err.apiMessage || err.message);
       }
     }
   }
