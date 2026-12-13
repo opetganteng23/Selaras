@@ -1,6 +1,8 @@
 import { theme } from '../../styles/theme';
+import useDialog from '../../hooks/useDialog';
 
 export default function CaseSummary({ ticketNumber, message, onClose }) {
+  const ref = useDialog(onClose);
   return (
     <div
       style={{
@@ -15,6 +17,13 @@ export default function CaseSummary({ ticketNumber, message, onClose }) {
       }}
     >
       <div
+        ref={ref}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="case-title"
+        aria-describedby="case-desc"
+        tabIndex={-1}
+        className="modal-card"
         style={{
           background: '#ffffff',
           borderRadius: 16,
@@ -24,10 +33,10 @@ export default function CaseSummary({ ticketNumber, message, onClose }) {
           textAlign: 'center',
         }}
       >
-        <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 8px' }}>
+        <h2 id="case-title" style={{ fontSize: 16, fontWeight: 600, margin: '0 0 8px' }}>
           Ringkasan Terkirim
         </h2>
-        <p style={{ fontSize: 13, color: '#4b5563', margin: '0 0 12px' }}>{message}</p>
+        <p id="case-desc" style={{ fontSize: 13, color: '#4b5563', margin: '0 0 12px' }}>{message}</p>
         <div
           style={{
             background: theme.surface,
@@ -41,6 +50,8 @@ export default function CaseSummary({ ticketNumber, message, onClose }) {
           Nomor Tiket: {ticketNumber}
         </div>
         <button
+          type="button"
+          data-autofocus
           onClick={onClose}
           style={{
             background: theme.primary,

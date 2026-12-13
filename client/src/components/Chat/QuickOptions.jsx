@@ -1,8 +1,8 @@
 export default function QuickOptions({ options, onSelect }) {
   return (
-    <div className="quick-options">
+    <div className="quick-options" role="group" aria-label="Pilihan balasan cepat">
       {options.map((opt, i) => (
-        <button key={i} className="qopt" onClick={() => onSelect(opt)}>
+        <button key={i} type="button" className="qopt" onClick={() => onSelect(opt)}>
           {opt}
         </button>
       ))}

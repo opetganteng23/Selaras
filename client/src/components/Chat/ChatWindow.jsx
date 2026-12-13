@@ -11,6 +11,8 @@ import { submitCase } from '../../services/api';
 import BgBlobs from '../UI/BgBlobs';
 import logoMark from '../../assets/logo-mark.png';
 import { AI_NAME } from '../../config/brand';
+import useA11yStore from '../../store/a11yStore';
+import { speak } from '../../utils/speech';
 
 const HANDOFF_TRIGGER = 'Hubungi pendamping';
 
@@ -31,14 +33,43 @@ export default function ChatWindow() {
   const [caseResult, setCaseResult] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const bottomRef = useRef(null);
+  const [liveText, setLiveText] = useState('');
+  const readAloud = useA11yStore((st) => st.readAloud);
+  const reduceMotion = useA11yStore((st) => st.reduceMotion);
+  const lastAnnounced = useRef(0);
 
   useEffect(() => {
     initSession();
   }, [initSession]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, streamingContent]);
+    bottomRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'end' });
+  }, [messages, streamingContent, reduceMotion]);
+
+  // Screen readers hear one calm announcement per reply instead of every
+  // streamed word: "sedang mengetik" first, then the full reply once done.
+  useEffect(() => {
+    if (isStreaming) setLiveText(`${AI_NAME} sedang mengetik.`);
+  }, [isStreaming]);
+
+  useEffect(() => {
+    if (messages.length <= lastAnnounced.current) return;
+    lastAnnounced.current = messages.length;
+    const last = messages[messages.length - 1];
+    if (last?.role !== 'assistant') return;
+    setLiveText(`${AI_NAME}: ${last.content}`);
+    if (readAloud) speak(last.content);
+  }, [messages, readAloud]);
+
+  useEffect(() => {
+    if (quickOptions.length > 0 && !isStreaming) {
+      const t = setTimeout(() => {
+        setLiveText((prev) => `${prev} Ada ${quickOptions.length} pilihan balasan cepat di bawah pesan.`);
+      }, 400);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+  }, [quickOptions, isStreaming]);
 
   const handleOptionSelect = (option) => {
     if (option.toLowerCase().includes(HANDOFF_TRIGGER.toLowerCase())) {
@@ -64,11 +95,18 @@ export default function ChatWindow() {
 
   return (
     <div className="chat-shell">
+      <a
+        href="#chat-message"
+        className="skip-link"
+        onClick={(e) => { e.preventDefault(); document.getElementById('chat-message')?.focus(); }}
+      >Lewati ke kolom cerita</a>
       <BgBlobs />
       <Header riskLevel={riskLevel} />
 
-      <div className="chat-body">
-        <div className="chat-thread">
+      <main className="chat-body" id="main">
+        <h1 className="sr-only">Percakapan dengan {AI_NAME}</h1>
+        <div className="sr-only" aria-live="polite" aria-atomic="true">{liveText}</div>
+        <div className="chat-thread" role="region" aria-label="Riwayat percakapan">
           {messages.length === 0 && (
             <>
               <div className="chat-intro">
@@ -92,14 +130,14 @@ export default function ChatWindow() {
             <MessageBubble message={{ role: 'assistant', content: streamingContent, streaming: true }} />
           )}
           {isStreaming && !streamingContent && <TypingIndicator />}
-          {error && <p style={{ color: 'var(--risk-crisis)', fontSize: 13 }}>{error}</p>}
+          {error && <p role="alert" style={{ color: 'var(--risk-crisis)', fontSize: 13 }}>{error}</p>}
 
           {quickOptions.length > 0 && !isStreaming && (
             <QuickOptions options={quickOptions} onSelect={handleOptionSelect} />
           )}
           <div ref={bottomRef} />
         </div>
-      </div>
+      </main>
 
       <InputBar onSend={sendMessage} disabled={isStreaming} />
 

@@ -82,12 +82,12 @@ export default function AdminLogin() {
             <h1>Masuk sebagai pendamping</h1>
             <p className="hint">Masukkan email dan kata sandi akunmu. Kode verifikasi akan dikirim ke email setelahnya.</p>
             <div className="field">
-              <label>Email</label>
-              <input type="email" placeholder="nama@lembaga.org" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              <label htmlFor="login-email">Email</label>
+              <input id="login-email" autoComplete="email" type="email" placeholder="nama@lembaga.org" value={email} onChange={(e) => setEmail(e.target.value)} required />
             </div>
             <div className="field">
-              <label>Kata sandi</label>
-              <input type="password" placeholder="Masukkan kata sandi" value={password} onChange={(e) => setPassword(e.target.value)} required />
+              <label htmlFor="login-password">Kata sandi</label>
+              <input id="login-password" autoComplete="current-password" type="password" placeholder="Masukkan kata sandi" value={password} onChange={(e) => setPassword(e.target.value)} required />
             </div>
             {error && <p className="form-error">{error}</p>}
             <button type="submit" className="btn-full" disabled={loading}>

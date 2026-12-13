@@ -7,6 +7,7 @@ import AdminRegister from './pages/AdminRegister';
 import AdminDashboard from './pages/AdminDashboard';
 import ProtectedRoute from './components/Admin/ProtectedRoute';
 import useAuthStore from './store/authStore';
+import A11yProvider from './components/UI/A11yProvider';
 
 export default function App() {
   const bootstrap = useAuthStore((s) => s.bootstrap);
@@ -31,6 +32,7 @@ export default function App() {
           )}
         />
       </Routes>
+      <A11yProvider />
     </BrowserRouter>
   );
 }

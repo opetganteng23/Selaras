@@ -1,16 +1,25 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import logo from '../assets/logo.png';
 import logoMark from '../assets/logo-mark.png';
 import { quickExit } from '../utils/quickExit';
 import { SITE_NAME, AI_NAME } from '../config/brand';
 import useReveal from '../hooks/useReveal';
 import BgBlobs from '../components/UI/BgBlobs';
+import A11yButton from '../components/UI/A11yButton';
+import useA11yStore from '../store/a11yStore';
 
 const ICON_STROKE = '#7a3fb8';
 
-function scrollToSection(id) {
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+function scrollToSection(id, e) {
+  e?.preventDefault();
+  const el = document.getElementById(id);
+  if (!el) return;
+  const reduce = useA11yStore.getState().reduceMotion;
+  el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+  // Pindahkan fokus ke bagian tujuan agar pembaca layar ikut berpindah.
+  el.setAttribute('tabindex', '-1');
+  el.focus({ preventScroll: true });
 }
 
 export default function Landing() {
@@ -35,22 +44,30 @@ export default function Landing() {
 
   return (
     <div className="bb-page">
+      <a href="#main" className="skip-link" onClick={(e) => scrollToSection('main', e)}>Lewati ke isi utama</a>
       <BgBlobs />
 
-      <nav className={`nav ${scrolled ? 'scrolled' : ''}`}>
-        <button className="brand" onClick={() => navigate('/')} aria-label={SITE_NAME}>
+      <nav className={`nav ${scrolled ? 'scrolled' : ''}`} aria-label="Navigasi utama">
+        <button type="button" className="brand" onClick={() => navigate('/')} aria-label={`${SITE_NAME}, beranda`}>
           <img src={logoMark} alt="" />
-          <span>{SITE_NAME}</span>
+          <span aria-hidden="true">{SITE_NAME}</span>
         </button>
         <div className="nav-links">
-          <a onClick={() => scrollToSection('s-features')}>Kenapa kami</a>
-          <a onClick={() => scrollToSection('s-guide')}>Cara kerja</a>
-          <a onClick={() => navigate('/admin/login')}>Masuk pendamping</a>
+          <a href="#s-features" onClick={(e) => scrollToSection('s-features', e)}>Kenapa kami</a>
+          <a href="#s-guide" onClick={(e) => scrollToSection('s-guide', e)}>Cara kerja</a>
+          <Link to="/admin/login">Masuk pendamping</Link>
         </div>
-        <button className="nav-cta" onClick={() => navigate('/chat')}>Mulai bicara</button>
+        <div className="nav-actions">
+          <A11yButton />
+          <button type="button" className="nav-exit" onClick={quickExit} aria-label="Keluar cepat, pindah ke situs netral dan hapus jejak di perangkat">
+            Keluar cepat
+          </button>
+          <button type="button" className="nav-cta" onClick={() => navigate('/chat')}>Mulai bicara</button>
+        </div>
       </nav>
 
-      <header className="hero">
+      <main id="main">
+      <section className="hero" aria-label="Pengantar">
         <div>
           <div className="hero-eyebrow"><span className="dot"></span> Ruang aman, tanpa perlu masuk akun</div>
           <h1>Kamu tidak <span className="hl">sendirian</span> menghadapi ini.</h1>
@@ -60,20 +77,20 @@ export default function Landing() {
             tanpa dihakimi dan tanpa perlu identitas.
           </p>
           <div className="hero-actions">
-            <button className="btn-primary" onClick={() => navigate('/chat')}>Mulai bicara dengan {AI_NAME}</button>
-            <button className="btn-ghost" onClick={() => scrollToSection('s-guide')}>Lihat cara kerjanya</button>
+            <button type="button" className="btn-primary" onClick={() => navigate('/chat')}>Mulai bicara dengan {AI_NAME}</button>
+            <button type="button" className="btn-ghost" onClick={(e) => scrollToSection('s-guide', e)}>Lihat cara kerjanya</button>
           </div>
           <div className="hero-trust">
             <div className="item">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 2l7 3v6c0 5-3.4 8.7-7 11-3.6-2.3-7-6-7-11V5l7-3z" stroke={ICON_STROKE} strokeWidth="1.8" /></svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2l7 3v6c0 5-3.4 8.7-7 11-3.6-2.3-7-6-7-11V5l7-3z" stroke={ICON_STROKE} strokeWidth="1.8" /></svg>
               Identitasmu tidak disimpan
             </div>
             <div className="item">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M9 3H5a2 2 0 00-2 2v14a2 2 0 002 2h4M16 17l5-5-5-5M21 12H9" stroke={ICON_STROKE} strokeWidth="1.8" strokeLinecap="round" /></svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 3H5a2 2 0 00-2 2v14a2 2 0 002 2h4M16 17l5-5-5-5M21 12H9" stroke={ICON_STROKE} strokeWidth="1.8" strokeLinecap="round" /></svg>
               Bisa keluar cepat kapan saja
             </div>
             <div className="item">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke={ICON_STROKE} strokeWidth="1.8" /><path d="M12 7v5l3 3" stroke={ICON_STROKE} strokeWidth="1.8" strokeLinecap="round" /></svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke={ICON_STROKE} strokeWidth="1.8" /><path d="M12 7v5l3 3" stroke={ICON_STROKE} strokeWidth="1.8" strokeLinecap="round" /></svg>
               Tersedia siang dan malam
             </div>
           </div>
@@ -84,9 +101,9 @@ export default function Landing() {
             <img src={heroImage} alt={SITE_NAME} className="hero-image" />
           ) : (
             <div className="hero-stage">
-              <div className="float-badge"><span className="d"></span> Tingkat risiko: rendah</div>
+              <div className="float-badge" aria-hidden="true"><span className="d"></span> Tingkat risiko: rendah</div>
               <img src={logo} alt={SITE_NAME} className="hero-logo" />
-              <div className="bubble-card">
+              <div className="bubble-card" aria-hidden="true">
                 <div className="bc-head">
                   <div className="bc-avatar"><img src={logoMark} alt="" /></div>
                   <div>
@@ -105,7 +122,7 @@ export default function Landing() {
             </div>
           )}
         </div>
-      </header>
+      </section>
 
       <section className="section" id="s-features">
         <div className="section-head center reveal">
@@ -131,7 +148,7 @@ export default function Landing() {
           </article>
 
           <article className="bento-card reveal d2">
-            <div className="icon-tile tile-violet">
+            <div className="icon-tile tile-violet" aria-hidden="true">
               <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M12 3l8 4v5c0 5-3.4 8.5-8 9-4.6-.5-8-4-8-9V7l8-4z" fill="rgba(255,255,255,.25)" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" /><path d="M9 12l2 2 4-4" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </div>
             <h3>Identitas terlindungi</h3>
@@ -144,7 +161,7 @@ export default function Landing() {
           </article>
 
           <article className="bento-card reveal d3">
-            <div className="icon-tile tile-lilac">
+            <div className="icon-tile tile-lilac" aria-hidden="true">
               <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M4 19V5M4 5h11l-1.5 3.5L15 12H4" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" fill="rgba(255,255,255,.25)" /><circle cx="18.5" cy="17.5" r="2.5" stroke="#fff" strokeWidth="1.8" /></svg>
             </div>
             <h3>Langkah yang jelas</h3>
@@ -167,7 +184,7 @@ export default function Landing() {
 
         <ol className="stepper reveal">
           <li className="step reveal d1">
-            <div className="step-node"><span>1</span></div>
+            <div className="step-node" aria-hidden="true"><span>1</span></div>
             <div className="step-card">
               <h4>Ceritakan apa yang terjadi</h4>
               <p>Tulis dengan kata-katamu sendiri, sesantai atau seringkas apa pun. {AI_NAME} menyesuaikan pertanyaan dengan situasimu.</p>
@@ -177,7 +194,7 @@ export default function Landing() {
             </div>
           </li>
           <li className="step reveal d2">
-            <div className="step-node"><span>2</span></div>
+            <div className="step-node" aria-hidden="true"><span>2</span></div>
             <div className="step-card">
               <h4>Dapatkan penjelasan dan pilihan langkah</h4>
               <p>Pilihan langkah konkret sesuai jenis kekerasan dan tingkat risikonya, bukan jawaban umum yang sama untuk semua orang.</p>
@@ -189,7 +206,7 @@ export default function Landing() {
             </div>
           </li>
           <li className="step reveal d3">
-            <div className="step-node"><span>3</span></div>
+            <div className="step-node" aria-hidden="true"><span>3</span></div>
             <div className="step-card">
               <h4>Lanjut sendiri atau tersambung ke pendamping</h4>
               <p>Jika butuh bantuan lebih lanjut, kasusmu bisa diteruskan ke pendamping manusia, dengan persetujuanmu terlebih dahulu.</p>
@@ -204,16 +221,17 @@ export default function Landing() {
       <div className="cta-band reveal">
         <h2>Kamu boleh mulai dari mana saja kamu merasa siap</h2>
         <p>Tidak perlu tahu harus mulai dari mana. Cukup ketik apa yang sedang kamu rasakan.</p>
-        <button className="btn-primary" onClick={() => navigate('/chat')}>Mulai bicara sekarang</button>
+        <button type="button" className="btn-primary" onClick={() => navigate('/chat')}>Mulai bicara sekarang</button>
       </div>
+      </main>
 
       <footer>
-        <div className="brand"><img src={logoMark} alt={SITE_NAME} /><span>{SITE_NAME}</span></div>
-        <div className="foot-links">
-          <a onClick={() => navigate('/admin/login')}>Masuk pendamping</a>
-          <a onClick={() => navigate('/admin/register')}>Daftar pendamping</a>
-        </div>
-        <button className="exit-link" onClick={quickExit}>Keluar cepat</button>
+        <div className="brand"><img src={logoMark} alt="" /><span>{SITE_NAME}</span></div>
+        <nav className="foot-links" aria-label="Tautan pendamping">
+          <Link to="/admin/login">Masuk pendamping</Link>
+          <Link to="/admin/register">Daftar pendamping</Link>
+        </nav>
+        <button type="button" className="exit-link" onClick={quickExit}>Keluar cepat</button>
       </footer>
     </div>
   );

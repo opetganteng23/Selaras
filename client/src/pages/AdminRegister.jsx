@@ -90,21 +90,21 @@ export default function AdminRegister() {
             <h1>Daftar sebagai pendamping</h1>
             <p className="hint">Buat akun untuk mengelola kasus, basis pengetahuan, dan konfigurasi chatbot.</p>
             <div className="field">
-              <label>Nama lengkap</label>
-              <input type="text" placeholder="Nama kamu" value={name} onChange={(e) => setName(e.target.value)} required />
+              <label htmlFor="reg-name">Nama lengkap</label>
+              <input id="reg-name" autoComplete="name" type="text" placeholder="Nama kamu" value={name} onChange={(e) => setName(e.target.value)} required />
             </div>
             <div className="field">
-              <label>Email</label>
-              <input type="email" placeholder="nama@lembaga.org" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              <label htmlFor="reg-email">Email</label>
+              <input id="reg-email" autoComplete="email" type="email" placeholder="nama@lembaga.org" value={email} onChange={(e) => setEmail(e.target.value)} required />
             </div>
             <div className="field-row">
               <div className="field">
-                <label>Kata sandi</label>
-                <input type="password" placeholder="Minimal 6 karakter" value={password} onChange={(e) => setPassword(e.target.value)} minLength={6} required />
+                <label htmlFor="reg-password">Kata sandi</label>
+                <input id="reg-password" autoComplete="new-password" type="password" placeholder="Minimal 6 karakter" value={password} onChange={(e) => setPassword(e.target.value)} minLength={6} required />
               </div>
               <div className="field">
-                <label>Ulangi kata sandi</label>
-                <input type="password" placeholder="Ulangi kata sandi" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} minLength={6} required />
+                <label htmlFor="reg-password2">Ulangi kata sandi</label>
+                <input id="reg-password2" autoComplete="new-password" type="password" placeholder="Ulangi kata sandi" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} minLength={6} required />
               </div>
             </div>
             {error && <p className="form-error">{error}</p>}
