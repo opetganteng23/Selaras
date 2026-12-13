@@ -112,7 +112,7 @@ router.get('/stats/export.xlsx', statsValidators, async (req, res, next) => {
     const stats = await computeStats(statsQuery(req));
     const buffer = await buildStatsXlsx(stats);
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    res.setHeader('Content-Disposition', `attachment; filename="statistik-berani-bicara-${stats.range.from}-sd-${stats.range.to}.xlsx"`);
+    res.setHeader('Content-Disposition', `attachment; filename="statistik-selaras-${stats.range.from}-sd-${stats.range.to}.xlsx"`);
     res.send(Buffer.from(buffer));
   } catch (err) {
     next(err);
@@ -126,7 +126,7 @@ router.get('/stats/export.pptx', statsValidators, async (req, res, next) => {
     const stats = await computeStats(statsQuery(req));
     const buffer = await buildStatsPptx(stats);
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
-    res.setHeader('Content-Disposition', `attachment; filename="executive-summary-berani-bicara-${stats.range.from}-sd-${stats.range.to}.pptx"`);
+    res.setHeader('Content-Disposition', `attachment; filename="executive-summary-selaras-${stats.range.from}-sd-${stats.range.to}.pptx"`);
     res.send(Buffer.from(buffer));
   } catch (err) {
     next(err);

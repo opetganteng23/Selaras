@@ -14,8 +14,8 @@ const C = {
 const RISK_COLORS = { rendah: C.pale, sedang: C.lilac, tinggi: C.violet, krisis: C.deep, belum: 'C9C3D3' };
 const STATUS_COLORS = { open: C.violet, in_progress: C.teal, closed: C.amber };
 const FONT = 'Calibri';
-const SITE = 'Berani Bicara';
-const AI = 'Silaras';
+const SITE = 'Selaras';
+const AI = 'Si Laras';
 
 const ID = (n, d = 0) => Number(n || 0).toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
 const PCT = (n, d = 1) => `${ID(n, d)}%`;

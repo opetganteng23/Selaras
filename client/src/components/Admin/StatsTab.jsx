@@ -508,7 +508,7 @@ export default function StatsTab() {
       const blob = await res.blob();
       const cd = res.headers.get('Content-Disposition') || '';
       const name = (cd.match(/filename="?([^";]+)"?/) || [])[1]
-        || (kind === 'xlsx' ? `statistik-berani-bicara-${from}-sd-${to}.xlsx` : `executive-summary-berani-bicara-${from}-sd-${to}.pptx`);
+        || (kind === 'xlsx' ? `statistik-selaras-${from}-sd-${to}.xlsx` : `executive-summary-selaras-${from}-sd-${to}.pptx`);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -728,7 +728,7 @@ export default function StatsTab() {
             <Card
               span={6}
               title="Kedalaman bantuan"
-              sub="Tingkat dukungan tertinggi yang diberikan Silaras"
+              sub="Tingkat dukungan tertinggi yang diberikan Si Laras"
               table={{ cols: ['Tingkat', 'Sesi'], rows: data.depth.map((e) => [e.label, num(e.sessions)]) }}
             >
               <HBars items={data.depth.map((e) => ({ ...e, value: e.sessions }))} labelWidth={150} />
