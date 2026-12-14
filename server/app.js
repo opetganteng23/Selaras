@@ -5,6 +5,8 @@ const session = require('express-session');
 const MongoStore = require('connect-mongo');
 const cookieParser = require('cookie-parser');
 const path = require('path');
+const mongoose = require('mongoose');
+const { connectDB } = require('./config/db');
 
 const chatRoutes = require('./routes/chat.routes');
 const caseRoutes = require('./routes/case.routes');
@@ -31,8 +33,13 @@ app.use(helmet({
   }
 }));
 
+// CLIENT_ORIGIN may list several origins separated by commas, e.g. the main
+// domain plus the Vercel backup domain.
+const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
+  .split(',').map((o) => o.trim()).filter(Boolean);
+
 app.use(cors({
-  origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+  origin: allowedOrigins.length === 1 ? allowedOrigins[0] : allowedOrigins,
   credentials: true,
   methods: ['GET', 'POST', 'DELETE', 'PATCH'],
 }));
@@ -44,8 +51,10 @@ app.use(session({
   secret: process.env.SESSION_SECRET || 'dev-secret-change-me',
   resave: false,
   saveUninitialized: false,
+  // Reuse the mongoose connection instead of opening a second one, which keeps
+  // the connection count low on serverless hosts such as Vercel.
   store: MongoStore.create({
-    mongoUrl: process.env.MONGODB_URI,
+    clientPromise: connectDB().then(() => mongoose.connection.getClient()),
     ttl: parseInt(process.env.SESSION_TTL || '86400', 10),
   }),
   cookie: {
