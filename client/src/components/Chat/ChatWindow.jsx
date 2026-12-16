@@ -117,8 +117,8 @@ export default function ChatWindow() {
               <div className="msg-row bot">
                 <div className="msg-avatar"><img src={logoMark} alt="" /></div>
                 <div className="thread-msg bot">
-                  Kamu berada di ruang yang aman. Aku di sini untuk mendengarkan, bukan untuk
-                  menghakimi. Ceritakan saja apa yang sedang kamu alami, sesantai yang kamu mau.
+                  Hai, aku Laras. Lagi ada yang ganggu pikiran? Cerita aja pelan-pelan, aku
+                  dengerin kok, nggak bakal nge-judge.
                 </div>
               </div>
             </>
