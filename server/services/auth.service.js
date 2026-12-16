@@ -1,4 +1,4 @@
-const bcrypt = require('bcrypt');
+const bcrypt = require('bcryptjs');
 const AdminUser = require('../models/AdminUser');
 const { issueOtp, verifyOtp } = require('./otp.service');
 const { signAccessToken, signRefreshToken } = require('./token.service');

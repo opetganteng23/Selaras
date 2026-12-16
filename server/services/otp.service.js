@@ -1,4 +1,4 @@
-const bcrypt = require('bcrypt');
+const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const Otp = require('../models/Otp');
 const { sendOtpEmail } = require('./email.service');
