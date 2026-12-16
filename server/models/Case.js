@@ -11,6 +11,13 @@ const caseSchema = new mongoose.Schema({
   riskLevel: String,
   kbgoTypes: [String],
   summary: String,
+  // 'auto': written by the system from an anonymous conversation. 'manual': the user
+  // asked to be contacted and wrote their own summary.
+  source: { type: String, enum: ['manual', 'auto'], default: 'manual' },
+  contactRequested: { type: Boolean, default: true },
+  userSummary: String,
+  summarizedUserMessages: { type: Number, default: 0 },
+  summarizedAt: Date,
   conversationRef: String,
   notes: String,
   statusChangedAt: Date,

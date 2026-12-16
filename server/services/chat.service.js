@@ -4,6 +4,7 @@ const Conversation = require('../models/Conversation');
 const AiConfig = require('../models/AiConfig');
 const { stripEmojiAndDashes } = require('../utils/sanitizeText');
 const { recordSessionStat } = require('./stats.service');
+const { syncAutoCase } = require('./autoCase.service');
 const { retrieveKnowledge, formatKnowledgeBlock } = require('./knowledge.service');
 
 function extractMeta(content) {
@@ -163,6 +164,13 @@ async function streamChatResponse(sessionId, userMessage, depth, res) {
 
   res.write(`data: ${JSON.stringify({ type: 'meta', ...meta })}\n\n`);
   res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
+  // The reply is already delivered. Finish the anonymous case summary before closing the
+  // connection so serverless hosts do not freeze the work mid-way.
+  try {
+    await syncAutoCase(conversation);
+  } catch (err) {
+    console.error('Auto case error:', err.message);
+  }
   res.end();
 }
 

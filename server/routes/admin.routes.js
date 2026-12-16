@@ -52,8 +52,11 @@ router.get('/cases', [
   const errors = validationResult(req);
   if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
 
-  const { status, riskLevel, page = 1, limit = 20 } = req.query;
+  const { status, riskLevel, view, page = 1, limit = 20 } = req.query;
   const filter = {};
+  // view=contact: the user asked to be contacted. view=auto: anonymous cases written by the system.
+  if (view === 'contact') filter.$or = [{ source: { $ne: 'auto' } }, { contactRequested: true }];
+  if (view === 'auto') filter.$and = [{ source: 'auto' }, { contactRequested: { $ne: true } }];
   if (status) filter.status = status;
   if (riskLevel) filter.riskLevel = riskLevel;
 

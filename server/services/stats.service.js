@@ -378,7 +378,7 @@ async function computeStats(query = {}, now = new Date()) {
   const range = resolveRange(query, now);
   const [sessions, cases] = await Promise.all([
     ChatSessionStat.find({ startedAt: { $gte: range.prevStart, $lte: range.end } }).lean(),
-    Case.find({}, { createdAt: 1, status: 1, riskLevel: 1, kbgoTypes: 1, closedAt: 1 }).lean(),
+    Case.find({ $or: [{ source: { $ne: 'auto' } }, { contactRequested: true }] }, { createdAt: 1, status: 1, riskLevel: 1, kbgoTypes: 1, closedAt: 1 }).lean(),
   ]);
   return buildStats({ sessions, cases, range, now });
 }

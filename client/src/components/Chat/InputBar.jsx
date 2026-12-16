@@ -45,7 +45,7 @@ export default function InputBar({ onSend, disabled }) {
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12l16-7-6 16-2-7-8-2z" fill="#fff" /></svg>
           </button>
         </form>
-        <div className="disclaimer" id="chat-disclaimer">{AI_NAME} adalah pendamping awal, bukan pengganti bantuan hukum atau psikologis profesional.</div>
+        <div className="disclaimer" id="chat-disclaimer">{AI_NAME} adalah pendamping awal, bukan pengganti bantuan hukum atau psikologis profesional. Percakapan ini anonim. Ringkasan masalahmu tanpa nama dan kontak dapat dibaca pendamping Selaras agar bisa membantu, dan isi percakapan terhapus otomatis dalam 24 jam.</div>
       </div>
     </div>
   );

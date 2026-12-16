@@ -10,12 +10,20 @@ async function createCase(sessionId, summary) {
     throw error;
   }
 
-  const newCase = new Case({
-    riskLevel: conversation.riskLevel,
-    kbgoTypes: conversation.kbgoTypes,
-    summary,
-    conversationRef: sessionId,
-  });
+  let newCase = conversation.caseId ? await Case.findById(conversation.caseId) : null;
+  if (newCase) {
+    // An anonymous case already exists for this conversation: mark that the user asked to be contacted.
+    newCase.contactRequested = true;
+    newCase.userSummary = summary;
+  } else {
+    newCase = new Case({
+      riskLevel: conversation.riskLevel,
+      kbgoTypes: conversation.kbgoTypes,
+      summary,
+      userSummary: summary,
+      conversationRef: sessionId,
+    });
+  }
 
   await newCase.save();
 
